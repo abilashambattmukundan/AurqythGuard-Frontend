@@ -79,7 +79,8 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
 
-  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : navGroups;\n  const showHomeDashboard = portal === "company" && active === "Overview";
+  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : navGroups;
+  const showHomeDashboard = portal === "company" && active === "Overview";
   const title = active === "Overview" || active === "Platform overview" ? "Good morning, Abilash" : active;
   const subtitle = portal === "platform"
     ? "Your platform command centre. Here's what's happening across AurqythGuard."
