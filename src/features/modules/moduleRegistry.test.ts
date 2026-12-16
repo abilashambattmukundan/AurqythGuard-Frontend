@@ -10,6 +10,12 @@ describe("module registry",()=>{
   it("does not use client-side permissions as the authorization boundary",()=>{
     expect(moduleRegistry.Verification.description).toContain("evidence");
   });
+  it("covers the field intelligence and anti-fraud workspaces",()=>{
+    expect(moduleRegistry.Geofences.endpoint).toBe("/geofences");
+    expect(moduleRegistry["Customer QR codes"].endpoint).toBe("/customers/qr-codes");
+    expect(moduleRegistry["Investigation centre"].endpoint).toBe("/investigations");
+    expect(moduleRegistry["Privacy & compliance"].endpoint).toBe("/privacy");
+  });
   it("defines tenant administration routes",()=>{
     expect(moduleRegistry.Companies.endpoint).toBe("/platform/tenants");
     expect(moduleRegistry.Subscriptions.endpoint).toBe("/platform/subscriptions");
