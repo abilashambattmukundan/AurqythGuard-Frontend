@@ -69,7 +69,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET | `/fraud/collusion` | Anti-collusion patterns |
 | GET | `/audit/evidence` | Evidence integrity audit |
 | GET | `/fraud/assessments` | Risk assessments |
-| GET | `/investigations` | Investigation centre |
+| GET | `/investigations` | Investigation case queue |\n| GET | `/investigations/{id}` | Case detail, evidence, timeline, explanations and appeals |\n| POST | `/investigations/{id}/explanations/request` | Request employee explanation |\n| POST | `/investigations/{id}/customer-confirmation/request` | Request customer confirmation |\n| POST | `/investigations/{id}/notes` | Add auditable investigation note |\n| POST | `/investigations/{id}/escalate` | Escalate case for secondary review |\n| POST | `/investigations/{id}/decision` | Record a human-reviewed finding and rationale |\n| POST | `/investigations/{id}/appeals/review` | Record appeal review outcome |
 | GET/POST | `/campaigns` | Campaign management |
 | GET/POST | `/sales/leads` | Lead and sales opportunities |
 | GET | `/analytics/productivity` | Productivity analytics |
