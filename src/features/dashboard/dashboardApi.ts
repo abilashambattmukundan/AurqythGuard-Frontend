@@ -22,6 +22,7 @@ export interface DashboardOverview {
   trend:DashboardTrend[];
   summary?:{totalVisits:number;changePercent:number};
   teamPulse?:{score:number;onDuty:number;totalEmployees:number;approvedBreaks:number;awaitingCheckIn:number;statusLabel:string;description:string};
+  attention?:{count:number;items:Array<{title:string;description:string;kind:"risk"|"attendance"|"finance"}>};
 }
 export async function getDashboardOverview():Promise<DashboardOverview>{
  const response=await api.get<DashboardOverview>("/dashboard/overview");
