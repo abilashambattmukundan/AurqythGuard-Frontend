@@ -4,7 +4,7 @@ AurqythGuard is an intelligent field workforce management platform for verified 
 
 ## Web experiences in this repository
 
-- **Company workspace:** role-scoped overview, workforce, attendance, schedules, visits, routes, geofences, tasks, verification, risk, expenses, reports, privacy, audit and support workspaces. A module registry currently defines 56 web workspaces and API routes.
+- **Company workspace:** role-scoped overview, workforce, attendance, schedules, visits, routes, geofences, tasks, verification, risk, expenses, reports, privacy, audit and support workspaces. A module registry currently defines 57 web workspaces and API routes.
 - **Customer verification portal:** customer visit history, explicit visit confirmation, registered locations and verified business profile.
 - **Super-admin portal:** tenant operations, subscription administration, platform usage, service health, security and global audit areas.
 - **Authentication:** cookie-based sessions, MFA challenge handling and API-provided permission-aware navigation.
