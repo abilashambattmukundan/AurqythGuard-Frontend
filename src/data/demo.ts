@@ -23,3 +23,12 @@ export const demoTrend = [
   { day: "Sat", visits: 1240, target: 980 },
   { day: "Sun", visits: 1080, target: 900 },
 ];
+
+export const demoAttention = {
+  count: 7,
+  items: [
+    { title: "Visit verification review", description: "3 records require an auditor decision", kind: "risk" },
+    { title: "Attendance exceptions", description: "2 late check-ins need manager review", kind: "attendance" },
+    { title: "Expense approvals", description: "2 claims are awaiting finance", kind: "finance" },
+  ],
+} as const;
