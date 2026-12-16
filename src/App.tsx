@@ -17,6 +17,7 @@ import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
+import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import { getNavigation, roleFallbackModules } from "./lib/navigation";
 import LoginPage from "./features/auth/LoginPage";
 import { getCurrentSession, signOut, type ValidatedSession } from "./lib/session";
@@ -288,9 +289,9 @@ function App() {
     return ()=>{active=false;};
   },[]);
   const handleLogout=async()=>{try{await signOut();}catch{/* Session may already be expired. */}finally{setSession(null);}};
-  if(checking)return <div className="auth-loading"><div className="brand-mark"><Shield size={20}/></div><span>Securing your workspace…</span></div>;
-  if(!session)return <LoginPage onSuccess={setSession}/>;
-  return <DashboardApp session={session} onLogout={handleLogout}/>;
+  if(checking)return <><div className="auth-loading"><div className="brand-mark"><Shield size={20}/></div><span>Securing your workspace…</span></div><PwaUpdatePrompt/></>;
+  if(!session)return <><LoginPage onSuccess={setSession}/><PwaUpdatePrompt/></>;
+  return <><DashboardApp session={session} onLogout={handleLogout}/><PwaUpdatePrompt/></>;
 }
 
 export default App;
