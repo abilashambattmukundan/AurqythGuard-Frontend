@@ -14,6 +14,7 @@ import { demoActivity, demoMetrics, demoTrend } from "./data/demo";
 import type { PortalKind, UserRole } from "./types";
 import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
+import ModuleWorkspace from "./features/modules/ModuleWorkspace";
 
 const roles: UserRole[] = [
   "Company Owner", "Company Admin", "HR Admin", "Field Manager",
@@ -78,7 +79,7 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
 
-  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : navGroups;
+  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : navGroups;\n  const showHomeDashboard = portal === "company" && active === "Overview";
   const title = active === "Overview" || active === "Platform overview" ? "Good morning, Abilash" : active;
   const subtitle = portal === "platform"
     ? "Your platform command centre. Here's what's happening across AurqythGuard."
@@ -169,7 +170,7 @@ function App() {
         </header>
 
         <div className={`content-wrap portal-${portal}`}>
-          <section className={`welcome-row ${portal !== "company" ? "portal-hidden" : ""}`}>
+          <section className={`welcome-row ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             <div><div className="eyebrow"><span className="pulse-dot"/>{portal === "platform" ? "PLATFORM STATUS · OPERATIONAL" : "TUESDAY, 17 DECEMBER 2026 · LIVE OVERVIEW"}</div>
               <h1>{title}<span className="title-period">.</span></h1><p>{subtitle}</p></div>
             <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><Download size={15}/> Export report</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
@@ -178,7 +179,7 @@ function App() {
           {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
           {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>3 new</span></div><div className="notice-item"><i className="notice-warning"/><div><strong>Verification needs review</strong><span>3 visit records are awaiting review.</span><small>12 minutes ago</small></div></div><div className="notice-item"><i className="notice-info"/><div><strong>Shift schedule updated</strong><span>North Zone schedule was published.</span><small>1 hour ago</small></div></div><div className="notice-item"><i className="notice-success"/><div><strong>Weekly report is ready</strong><span>Your performance summary is available.</span><small>3 hours ago</small></div></div></div>}
 
-          {portal === "customer" ? <CustomerPortal activeSection={active} /> : portal === "platform" ? <PlatformPortal /> : null}
+          {portal === "customer" && active !== "Help & support" ? <CustomerPortal activeSection={active} /> : portal === "platform" && (active === "Overview" || active === "Platform overview") ? <PlatformPortal /> : portal === "company" && active === "Overview" ? null : <ModuleWorkspace moduleName={active === "Overview" ? "Platform overview" : active} /> }
           <section className={`metric-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
             {metrics.map((metric, index) => {
               const Icon = iconMap[metric.icon] ?? Activity;
