@@ -148,7 +148,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     schedules: CalendarDays, customers: BriefcaseBusiness, routes: Route, tasks: ClipboardList,
     verification: ScanLine, risk: ShieldCheck, expenses: Wallet, reports: FileBarChart,
     settings: Settings2, support: CircleHelp, companies: Building2, subscriptions: CreditCard,
-    security: Shield, audit: Fingerprint, announcements: Bell, compliance: ShieldCheck,
+    security: Shield, audit: Fingerprint, announcements: Bell, compliance: ShieldCheck,\n    "layout-dashboard": LayoutDashboard, "map-pinned": MapPinned, "briefcase-business": BriefcaseBusiness,\n    "calendar-days": CalendarDays, "shield-check": ShieldCheck, "scan-line": ScanLine,\n    "file-bar-chart": FileBarChart, fingerprint: Fingerprint, "credit-card": CreditCard,\n    "life-buoy": LifeBuoy, "settings-2": Settings2, "badge-check": BadgeCheck,\n    "circle-help": CircleHelp, wallet: Wallet, route: Route, bell: Bell, "globe-2": Globe2,
   };
   const serverNavGroups = navigationQuery.data?.items.reduce<Array<{title:string;items:Array<{label:string;icon:typeof Users}>}>>((acc,item) => {
     let group = acc.find(entry => entry.title === item.group);
