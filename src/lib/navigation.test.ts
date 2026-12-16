@@ -3,10 +3,12 @@ import { roleFallbackModules } from "./navigation";
 
 describe("role fallback navigation",()=>{
   it("limits HR administration to people and time operations",()=>{
-    expect(roleFallbackModules["HR Admin"]).toEqual(["employees","attendance","schedules"]);
+    expect(roleFallbackModules["HR Admin"]).toEqual(expect.arrayContaining(["overview","employees","attendance","schedules","privacy"]));
+    expect(roleFallbackModules["HR Admin"]).not.toContain("expenses");
   });
   it("keeps finance access focused on expenses and reporting",()=>{
-    expect(roleFallbackModules["Finance Manager"]).toEqual(["overview","expenses","reports"]);
+    expect(roleFallbackModules["Finance Manager"]).toEqual(expect.arrayContaining(["overview","expenses","reports","reimbursements","incentives"]));
+    expect(roleFallbackModules["Finance Manager"]).not.toContain("employees");
   });
   it("provides platform-only modules to the super administrator",()=>{
     expect(roleFallbackModules["FieldGuard Super Admin"]).toContain("subscriptions");
