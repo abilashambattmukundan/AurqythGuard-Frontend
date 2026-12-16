@@ -21,6 +21,7 @@ import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import { getNotifications } from "./features/notifications/notificationApi";
 import { getNavigation, roleFallbackModules } from "./lib/navigation";
 import LoginPage from "./features/auth/LoginPage";
+import CompanyOnboardingPage from "./features/auth/CompanyOnboardingPage";
 import { getCurrentSession, signOut, type ValidatedSession } from "./lib/session";
 
 const roles: UserRole[] = [
@@ -315,6 +316,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
 function App() {
   const [session,setSession]=useState<ValidatedSession|null>(null);
   const [checking,setChecking]=useState(true);
+  const [authView,setAuthView]=useState<"login"|"onboarding">("login");
   useEffect(()=>{
     let active=true;
     getCurrentSession().then(value=>{if(active)setSession(value);}).catch(()=>{if(active)setSession(null);}).finally(()=>{if(active)setChecking(false);});
@@ -322,7 +324,7 @@ function App() {
   },[]);
   const handleLogout=async()=>{try{await signOut();}catch{/* Session may already be expired. */}finally{setSession(null);}};
   if(checking)return <><div className="auth-loading"><div className="brand-mark"><Shield size={20}/></div><span>Securing your workspace…</span></div><PwaUpdatePrompt/></>;
-  if(!session)return <><LoginPage onSuccess={setSession}/><PwaUpdatePrompt/></>;
+  if(!session)return <>{authView==="onboarding"?<CompanyOnboardingPage onBack={()=>setAuthView("login")}/>:<LoginPage onSuccess={setSession} onRegister={()=>setAuthView("onboarding")}/>}<PwaUpdatePrompt/></>;
   return <><DashboardApp session={session} onLogout={handleLogout}/><PwaUpdatePrompt/></>;
 }
 
