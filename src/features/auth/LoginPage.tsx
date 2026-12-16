@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import type { ValidatedSession } from "../../lib/session";
 import { sessionSchema } from "../../lib/session";
 
-export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSession)=>void}) {
+export default function LoginPage({onSuccess,onRegister}:{onSuccess:(session:ValidatedSession)=>void;onRegister?:()=>void}) {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [showPassword,setShowPassword]=useState(false);
@@ -46,7 +46,7 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
           {error&&<div className="auth-error" role="alert">{error}</div>}
           <button className="auth-submit" disabled={loading}>{loading?"Verifying…":challengeId?"Verify and continue":"Sign in securely"} <ArrowRight size={16}/></button>
         </form>
-        <div className="auth-secure"><ShieldCheck size={14}/> Protected sign-in · Your organisation controls access</div>
+        <div className="auth-secure"><ShieldCheck size={14}/> Protected sign-in · Your organisation controls access</div>{onRegister&&<button type="button" className="auth-register" onClick={onRegister}>Register your company</button>}
       </section>
     </div>
     <footer className="auth-footer"><span>© 2026 AurqythGuard</span><span>Secure field operations platform</span></footer>
