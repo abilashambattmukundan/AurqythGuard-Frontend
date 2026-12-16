@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Building2, CheckCircle2, ChevronRight, Clock3, FileCheck2, HelpCircle, MapPin, MessageSquare, ShieldCheck, X } from "lucide-react";
+import { BadgeCheck, Building2, CheckCircle2, Clock3, FileCheck2, HelpCircle, MapPin, MessageSquare, ShieldCheck, X } from "lucide-react";
 import { api } from "../../lib/api";
 
 type Row=Record<string,unknown>;
