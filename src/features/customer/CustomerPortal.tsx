@@ -37,7 +37,7 @@ export default function CustomerPortal({activeSection}:{activeSection:string}) {
     </div>
     <div className="customer-tabs">{(["visits","locations","profile"] as const).map(t=><button className={tab===t?"selected":""} onClick={()=>setTab(t)} key={t}>{t==="visits"?"Visit history":t==="locations"?"Business locations":"Business profile"}</button>)}</div>
     <section className="customer-card">
-      <div className="customer-card-head"><div><h2>{tab==="visits"?"Recent field visits":tab==="locations"?"Your business locations":"Business verification profile"}</h2><p>{tab==="visits"?"Confirm that a visit took place at your business.":tab==="locations"?"Locations registered for field-service verification.":"Review your verified business details."}</p></div>{tab==="visits"&&<button className="customer-outline"><CalendarDays size={14}/> Visit history</button>}</div>
+      <div className="customer-card-head"><div><h2>{tab==="visits"?"Recent field visits":tab==="locations"?"Your business locations":"Business verification profile"}</h2><p>{tab==="visits"?"Confirm that a visit took place at your business.":tab==="locations"?"Locations registered for field-service verification.":"Review your verified business details."}</p></div>{tab==="visits"&&}</div>
       {dataQuery.isLoading?<div className="customer-loading">Loading secure account data…</div>
       :dataQuery.isError?<div className="customer-loading customer-load-error">We couldn't retrieve this information. Please try again.<button onClick={()=>dataQuery.refetch()}>Retry</button></div>
       :rows.length===0&&tab!=="profile"?<div className="customer-loading">No records are currently available for this section.</div>
@@ -47,7 +47,7 @@ export default function CustomerPortal({activeSection}:{activeSection:string}) {
         {canConfirm&&<button className="customer-confirm" disabled={confirmMutation.isPending} onClick={()=>confirmMutation.mutate(id!)}>Confirm <ChevronRight size={13}/></button>}
       </div>})
       :tab==="locations"?rows.map((location,index)=><div className="customer-location" key={idOf(location)??index}><Building2 size={19}/><div><strong>{textOf(location,"name","locationName","branchName")}</strong><span>{textOf(location,"address","formattedAddress","city")}</span></div><BadgeCheck size={17}/></div>)
-      :<><div className="customer-location"><FileCheck2 size={19}/><div><strong>{textOf(data??{},"businessName","companyName","name")}</strong><span>{textOf(data??{},"verificationStatus","status")} · {textOf(data??{},"customerReference","reference")}</span></div><BadgeCheck size={17}/></div><button className="customer-outline"><HelpCircle size={14}/> Request a profile correction</button></>}
+      :<><div className="customer-location"><FileCheck2 size={19}/><div><strong>{textOf(data??{},"businessName","companyName","name")}</strong><span>{textOf(data??{},"verificationStatus","status")} · {textOf(data??{},"customerReference","reference")}</span></div><BadgeCheck size={17}/></div><div className="customer-footnote"><HelpCircle size={14}/> To correct a verified detail, submit a support request through your organisation contact.</div></>}
       {confirmMutation.isError&&<div className="customer-action-error">Confirmation could not be submitted. Please retry or contact support.</div>}
       {confirmMutation.isSuccess&&<div className="customer-action-success">Your confirmation was submitted successfully.</div>}
     </section>
