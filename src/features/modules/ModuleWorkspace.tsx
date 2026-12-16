@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowUpRight, Database, Pencil, Plus, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 import { api } from "../../lib/api";
@@ -49,7 +50,7 @@ export default function ModuleWorkspace({moduleName}:{moduleName:string}) {
   const rows=useMemo(()=>query.data?.filter(row=>JSON.stringify(row).toLowerCase().includes(search.toLowerCase()))??[],[query.data,search]);
   const openCreate=()=>{setEditing(null);setFormValues({});saveMutation.reset();setFormOpen(true);};
   const openEdit=(row:RecordItem)=>{setEditing(row);setFormValues(Object.fromEntries((definition?.fields??[]).map(field=>[field.name,displayValue(row[field.name])==="—"?"":String(row[field.name]??"")])));saveMutation.reset();setFormOpen(true);};
-  const submit=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const rawId=editing?.id??editing?.employeeId??editing?.taskId;saveMutation.mutate({values:formValues,recordId:rawId===undefined?undefined:String(rawId)});};
+  const submit=(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();const rawId=editing?.id??editing?.employeeId??editing?.taskId;saveMutation.mutate({values:formValues,recordId:rawId===undefined?undefined:String(rawId)});};
   if(!definition)return <section className="module-workspace"><div className="module-empty"><AlertCircle size={22}/><h2>Module not configured</h2><p>This page is not part of the current navigation configuration.</p></div></section>;
   return <section className="module-workspace">
     <div className="module-heading"><div><div className="module-kicker"><ShieldCheck size={13}/> PERMISSION-SCOPED WORKSPACE</div><h1>{definition.title}<span>.</span></h1><p>{definition.description}</p></div><div className="module-heading-actions">{definition.allowCreate&&<button className="module-create" onClick={openCreate}><Plus size={14}/> New record</button>}<button className="module-refresh" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw size={14} className={query.isFetching?"spin":""}/> Refresh data</button></div></div>
