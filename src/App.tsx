@@ -181,7 +181,7 @@ function App() {
           {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>3 new</span></div><div className="notice-item"><i className="notice-warning"/><div><strong>Verification needs review</strong><span>3 visit records are awaiting review.</span><small>12 minutes ago</small></div></div><div className="notice-item"><i className="notice-info"/><div><strong>Shift schedule updated</strong><span>North Zone schedule was published.</span><small>1 hour ago</small></div></div><div className="notice-item"><i className="notice-success"/><div><strong>Weekly report is ready</strong><span>Your performance summary is available.</span><small>3 hours ago</small></div></div></div>}
 
           {portal === "customer" && active !== "Help & support" ? <CustomerPortal activeSection={active} /> : portal === "platform" && (active === "Overview" || active === "Platform overview") ? <PlatformPortal /> : portal === "company" && active === "Overview" ? null : <ModuleWorkspace moduleName={active === "Overview" ? "Platform overview" : active} /> }
-          <section className={`metric-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
+          <section className={`metric-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             {metrics.map((metric, index) => {
               const Icon = iconMap[metric.icon] ?? Activity;
               return <motion.article className="metric-card glass-panel" key={metric.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:index*.07,duration:.38}}>
@@ -193,7 +193,7 @@ function App() {
             })}
           </section>
 
-          <section className={`dashboard-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
+          <section className={`dashboard-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             <article className="glass-panel chart-card">
               <div className="section-head"><div><div className="section-kicker">PERFORMANCE PULSE</div><h2>Field activity overview</h2><p>Verified visits across your organisation</p></div><button className="select-period">Last 7 days <ChevronDown size={14}/></button></div>
               <div className="chart-legend"><span><i className="legend-dot cyan"/> Verified visits</span><span><i className="legend-dot violet"/> Daily target</span></div>
@@ -217,7 +217,7 @@ function App() {
             </article>
           </section>
 
-          <section className={`lower-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
+          <section className={`lower-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             <article className="glass-panel activity-card">
               <div className="section-head"><div><div className="section-kicker">LIVE FEED</div><h2>Recent activity</h2><p>Latest events from across your teams</p></div><button className="text-link" onClick={() => setActive("Activity log")}>View activity <ChevronRight size={14}/></button></div>
               <div className="activity-table">
@@ -234,7 +234,7 @@ function App() {
               <button className="attention-button" onClick={() => setActive("Risk & investigations")}>Open review centre <ArrowUpRight size={15}/></button>
             </article>
           </section>
-          <footer className={`footer ${portal !== "company" ? "portal-hidden" : ""}`}><span>© 2026 AurqythGuard. Built for trusted field operations.</span><span><i className="pulse-dot"/> All systems operational <span className="footer-separator">·</span> <button onClick={() => setActive("Help & support")}>Need help?</button></span></footer>
+          <footer className={`footer ${!showHomeDashboard ? "portal-hidden" : ""}`}><span>© 2026 AurqythGuard. Built for trusted field operations.</span><span><i className="pulse-dot"/> All systems operational <span className="footer-separator">·</span> <button onClick={() => setActive("Help & support")}>Need help?</button></span></footer>
         </div>
       </main>
     </div>
