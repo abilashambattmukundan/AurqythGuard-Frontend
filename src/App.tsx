@@ -97,7 +97,9 @@ const platformNav = [
     { label: "Usage & infrastructure", icon: Activity },
     { label: "Security centre", icon: Shield },
     { label: "Global audit log", icon: Fingerprint },
-    { label: "Support desk", icon: LifeBuoy },\n    { label: "Platform announcements", icon: Bell },\n    { label: "Security & compliance", icon: ShieldCheck },
+    { label: "Support desk", icon: LifeBuoy },
+    { label: "Platform announcements", icon: Bell },
+    { label: "Security & compliance", icon: ShieldCheck },
   ]},
 ];
 
