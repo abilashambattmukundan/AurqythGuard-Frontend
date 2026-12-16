@@ -2,6 +2,13 @@
 
 This document records the API surface expected by the web client. All endpoints are relative to `VITE_API_BASE_URL` (default `/api/v1`). The backend remains authoritative for authentication, tenant isolation and permissions.
 
+## Public onboarding and subscription catalogue
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/subscriptions/plans` | Publicly selectable subscription plans and billing options |
+| POST | `/onboarding/companies` | Submit company registration for platform verification |
+
 ## Session and navigation
 
 | Method | Endpoint | Purpose |
