@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -11,7 +11,7 @@ import {
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { demoActivity, demoMetrics, demoTrend } from "./data/demo";
+import { demoActivity, demoAttention, demoMetrics, demoTrend } from "./data/demo";
 import type { PortalKind, UserRole } from "./types";
 import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
@@ -123,21 +123,12 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
       : "Your field operations at a glance. Here's the pulse of your organisation.";
 
   const portalName = portal === "platform" ? "Platform console" : portal === "customer" ? "Customer verification" : "Company workspace";
-  const metrics = useMemo(() => portal === "platform" ? [
-    { ...demoMetrics[0], label: "Active companies", value: "86", change: "+6 this month" },
-    { ...demoMetrics[1], label: "Platform events", value: "2.4M", change: "+18.6%" },
-    { ...demoMetrics[2], label: "Service availability", value: "99.98%", change: "Within target" },
-    { ...demoMetrics[3], label: "Security alerts", value: "07", change: "3 high priority" },
-  ] : portal === "customer" ? [
-    { ...demoMetrics[0], label: "Verified visits", value: "18", change: "This month" },
-    { ...demoMetrics[1], label: "Pending confirmations", value: "02", change: "Action required" },
-    { ...demoMetrics[2], label: "Registered locations", value: "06", change: "All active" },
-    { ...demoMetrics[3], label: "Open requests", value: "01", change: "Awaiting response" },
-  ] : dashboardQuery.data?.metrics ?? (import.meta.env.DEV ? demoMetrics : []), [portal, dashboardQuery.data]);
+  const metrics = dashboardQuery.data?.metrics ?? (import.meta.env.DEV ? demoMetrics : []);
   const activity = dashboardQuery.data?.activity ?? (import.meta.env.DEV ? demoActivity : []);
   const trend = dashboardQuery.data?.trend ?? (import.meta.env.DEV ? demoTrend : []);
   const dashboardSummary = dashboardQuery.data?.summary ?? (import.meta.env.DEV ? {totalVisits:7050,changePercent:14.8} : undefined);
   const teamPulse = dashboardQuery.data?.teamPulse ?? (import.meta.env.DEV ? {score:96.8,onDuty:1142,totalEmployees:1284,approvedBreaks:86,awaitingCheckIn:56,statusLabel:"Excellent momentum",description:"Your field operations are performing above target."} : undefined);
+  const attention = dashboardQuery.data?.attention ?? (import.meta.env.DEV ? demoAttention : undefined);
   const pulseScore = teamPulse?.score ?? 0;
   const todayLabel = new Intl.DateTimeFormat("en-IN",{weekday:"long",day:"2-digit",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
 
@@ -215,7 +206,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           <section className={`welcome-row ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             <div><div className="eyebrow"><span className="pulse-dot"/>{portal === "platform" ? "PLATFORM STATUS · OPERATIONAL" : `${todayLabel} · LIVE OVERVIEW`}</div>
               <h1>{title}<span className="title-period">.</span></h1><p>{subtitle}</p></div>
-            <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><Download size={15}/> Export report</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
+            <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><FileBarChart size={15}/> Open reports</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
           </section>
 
           {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
@@ -226,7 +217,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             {metrics.map((metric, index) => {
               const Icon = iconMap[metric.icon] ?? Activity;
               return <motion.article className="metric-card glass-panel" key={metric.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:index*.07,duration:.38}}>
-                <div className="metric-top"><div className={`metric-icon metric-icon-${metric.tone}`}><Icon size={18}/></div><button className="icon-button tiny-more" aria-label={`More about ${metric.label}`}><MoreHorizontal size={17}/></button></div>
+                <div className="metric-top"><div className={`metric-icon metric-icon-${metric.tone}`}><Icon size={18}/></div><span className="icon-button tiny-more" aria-hidden="true"><MoreHorizontal size={17}/></span></div>
                 <div className="metric-value">{metric.value}</div><div className="metric-label">{metric.label}</div>
                 <div className={`metric-change ${metric.tone}`}>{metric.tone === "warning" ? <AlertTriangle size={13}/> : <ArrowUpRight size={14}/>}<span>{metric.change}</span><span className="change-period">{metric.tone === "warning" ? "" : "vs last period"}</span></div>
                 <div className="metric-glow"/>
@@ -268,10 +259,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
               </div>
             </article>
             <article className="glass-panel attention-card">
-              <div className="section-head"><div><div className="section-kicker">PRIORITY QUEUE</div><h2>Needs attention</h2><p>Items that may need your review</p></div><span className="attention-count">07</span></div>
-              <div className="attention-item"><div className="attention-icon attention-red"><ShieldAlertIcon/></div><div><strong>Visit verification review</strong><span>3 records require an auditor decision</span></div><ChevronRight size={16}/></div>
-              <div className="attention-item"><div className="attention-icon attention-amber"><Clock3 size={17}/></div><div><strong>Attendance exceptions</strong><span>2 late check-ins need manager review</span></div><ChevronRight size={16}/></div>
-              <div className="attention-item"><div className="attention-icon attention-violet"><Wallet size={17}/></div><div><strong>Expense approvals</strong><span>2 claims are awaiting finance</span></div><ChevronRight size={16}/></div>
+              <div className="section-head"><div><div className="section-kicker">PRIORITY QUEUE</div><h2>Needs attention</h2><p>Items that may need your review</p></div><span className="attention-count">{attention?.count ?? "—"}</span></div>
+              {attention?.items.length ? attention.items.map((item,index)=>{const Icon=item.kind==="risk"?ShieldCheck:item.kind==="attendance"?Clock3:Wallet;return <div className="attention-item" key={item.title}><div className={`attention-icon ${item.kind==="risk"?"attention-red":item.kind==="attendance"?"attention-amber":"attention-violet"}`}><Icon size={17}/></div><div><strong>{item.title}</strong><span>{item.description}</span></div><ChevronRight size={16}/></div>;}) : <div className="attention-empty">No priority items are currently available.</div>}
               <button className="attention-button" onClick={() => setActive("Risk & investigations")}>Open review centre <ArrowUpRight size={15}/></button>
             </article>
           </section>
