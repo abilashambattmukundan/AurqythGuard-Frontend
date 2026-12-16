@@ -15,6 +15,7 @@ import type { PortalKind, UserRole } from "./types";
 import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
+import { roleFallbackModules } from "./lib/navigation";
 
 const roles: UserRole[] = [
   "Company Owner", "Company Admin", "HR Admin", "Field Manager",
@@ -79,7 +80,19 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
 
-  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : navGroups;
+  const moduleIdByLabel: Record<string,string> = {
+    "Overview":"overview","Live operations":"live-operations","Employees":"employees",
+    "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
+    "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
+    "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
+    "Settings":"settings",
+  };
+  const allowedForRole = roleFallbackModules[role] ?? [];
+  const roleFilteredNav = navGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => item.label === "Overview" || allowedForRole.includes(moduleIdByLabel[item.label] ?? "")),
+  })).filter(group => group.items.length > 0);
+  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : roleFilteredNav;
   const showHomeDashboard = portal === "company" && active === "Overview";
   const title = active === "Overview" || active === "Platform overview" ? "Good morning, Abilash" : active;
   const subtitle = portal === "platform"
@@ -165,7 +178,7 @@ function App() {
             <div className="top-divider"/>
             <div className="role-menu-wrap">
               <button className="role-trigger" onClick={() => setRoleOpen(!roleOpen)}><div className="mini-avatar">AM</div><span>{role}</span><ChevronDown size={14}/></button>
-              {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);if(r==="FieldGuard Super Admin")setPortal("platform");setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
+              {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);if(r==="FieldGuard Super Admin")setPortal("platform");else if(portal==="platform")setPortal("company");setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
             </div>
           </div>
         </header>
