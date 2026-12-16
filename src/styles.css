@@ -61,3 +61,6 @@
 .auth-back{align-self:flex-start;margin:-5px 0 16px;border:0;background:transparent;color:#70dce5;font-size:9px;padding:3px 0}
 
 .attention-empty{padding:22px 5px;text-align:center;color:#7f91a8;font-size:9px}
+
+
+.notice-empty{padding:18px 5px;text-align:center;color:#8293a9;font-size:9px}.notice-critical{background:#ff6f78}.notice-success{background:#5bd6a0}.notice-info{background:#61d8e4}.notice-warning{background:#efbd70}
