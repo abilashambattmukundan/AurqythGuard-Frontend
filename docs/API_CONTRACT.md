@@ -28,7 +28,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET | `/dashboard/overview` | Metrics, activity, visit trend, team pulse |
 | GET/POST/PUT | `/employees` | Employee directory and lifecycle |
 | GET | `/attendance` | Attendance records and exceptions |
-| GET/POST/PUT | `/schedules` | Shift and work schedule management |
+| GET/POST/PUT | `/schedules` | Shift and work schedule management |\n| POST | `/schedules/{id}/approve` | Approve schedule changes |\n| POST | `/schedules/{id}/publish` | Publish schedules to employee apps |\n| GET | `/schedules/exceptions` | Schedule exceptions |\n| GET/PATCH | `/work-mode/policy` | Automatic work-mode start/stop and signed offline policy |\n| GET | `/attendance/corrections` | Attendance correction requests |\n| GET | `/attendance/exceptions` | Attendance exceptions |\n| POST | `/attendance/corrections/{id}/approve` | Approve an attendance correction |\n| POST | `/attendance/corrections/{id}/reject` | Reject an attendance correction |
 | GET | `/locations/live` | Authorized live operations |
 | GET | `/visits` | Visit and customer activity |
 | GET | `/routes` | Routes and territories |
@@ -42,7 +42,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET/POST/PUT | `/tenants/departments` | Department management |
 | GET/POST/PUT | `/tenants/territories` | Territory management |
 | GET | `/tenants/policies` | Company policy configuration |
-| GET | `/devices` | Device registration and trust status |
+| GET | `/devices` | Device registration and trust status |\n| POST | `/devices/{id}/approve` | Approve an employee device |\n| POST | `/devices/{id}/mark-lost` | Mark a device lost |\n| POST | `/devices/{id}/revoke` | Revoke a compromised or lost device without deleting history |
 | GET | `/identity/sessions` | Authentication session history |
 | GET | `/attendance/leave` | Leave and break management |
 | GET/POST | `/geofences` | Geofence management |
