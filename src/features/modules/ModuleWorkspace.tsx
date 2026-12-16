@@ -27,16 +27,16 @@ function columnValue(row:RecordItem,column:string,index:number):string{
  const entry=Object.entries(row).find(([key])=>key.toLowerCase().replace(/[^a-z0-9]/g,"")===normalized||key.toLowerCase().replace(/[^a-z0-9]/g,"").includes(normalized));
  return displayValue(entry?.[1]??Object.values(row)[index]);
 }
-export default function ModuleWorkspace({moduleName}:{moduleName:string}) {
+export default function ModuleWorkspace({moduleName,initialSearch=""}:{moduleName:string;initialSearch?:string}) {
   const definition=moduleRegistry[moduleName];
-  const [search,setSearch]=useState("");
+  const [search,setSearch]=useState(initialSearch);
   const [formOpen,setFormOpen]=useState(false);
   const [editing,setEditing]=useState<RecordItem|null>(null);
   const [formValues,setFormValues]=useState<Record<string,string>>({});
   const queryClient=useQueryClient();
   const query=useQuery({
-    queryKey:["module-data",definition?.endpoint],
-    queryFn:async()=>{if(!definition) return [];const response=await api.get(definition.endpoint);return normalizeRows(response.data);},
+    queryKey:["module-data",definition?.endpoint,search],
+    queryFn:async()=>{if(!definition) return [];const response=await api.get(definition.endpoint,{params:search?{search}:undefined});return normalizeRows(response.data);},
     enabled:Boolean(definition),
   });
   const saveMutation=useMutation({
