@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
@@ -15,7 +16,7 @@ import type { PortalKind, UserRole } from "./types";
 import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
-import { roleFallbackModules } from "./lib/navigation";
+import { getNavigation, roleFallbackModules } from "./lib/navigation";
 
 const roles: UserRole[] = [
   "Company Owner", "Company Admin", "HR Admin", "Field Manager",
@@ -79,6 +80,7 @@ function App() {
   const [roleOpen, setRoleOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const navigationQuery = useQuery({ queryKey: ["identity-navigation"], queryFn: getNavigation, retry: false, staleTime: 60_000 });
 
   const moduleIdByLabel: Record<string,string> = {
     "Overview":"overview","Live operations":"live-operations","Employees":"employees",
@@ -92,7 +94,20 @@ function App() {
     ...group,
     items: group.items.filter(item => item.label === "Overview" || allowedForRole.includes(moduleIdByLabel[item.label] ?? "")),
   })).filter(group => group.items.length > 0);
-  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : roleFilteredNav;
+  const navIconMap: Record<string, typeof Users> = {
+    dashboard: LayoutDashboard, map: MapPinned, employees: Users, attendance: Clock3,
+    schedules: CalendarDays, customers: BriefcaseBusiness, routes: Route, tasks: ClipboardList,
+    verification: ScanLine, risk: ShieldCheck, expenses: Wallet, reports: FileBarChart,
+    settings: Settings2, support: CircleHelp, companies: Building2, subscriptions: CreditCard,
+    security: Shield, audit: Fingerprint,
+  };
+  const serverNavGroups = navigationQuery.data?.items.reduce<Array<{title:string;items:Array<{label:string;icon:typeof Users}>}>>((acc,item) => {
+    let group = acc.find(entry => entry.title === item.group);
+    if (!group) { group = { title: item.group, items: [] }; acc.push(group); }
+    group.items.push({ label: item.label, icon: navIconMap[item.icon.toLowerCase()] ?? Activity });
+    return acc;
+  }, []) ?? [];
+  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : serverNavGroups.length ? serverNavGroups : roleFilteredNav;
   const showHomeDashboard = portal === "company" && active === "Overview";
   const title = active === "Overview" || active === "Platform overview" ? "Good morning, Abilash" : active;
   const subtitle = portal === "platform"
