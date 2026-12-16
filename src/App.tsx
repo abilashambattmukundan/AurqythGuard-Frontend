@@ -167,7 +167,8 @@ function App() {
           {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
           {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>3 new</span></div><div className="notice-item"><i className="notice-warning"/><div><strong>Verification needs review</strong><span>3 visit records are awaiting review.</span><small>12 minutes ago</small></div></div><div className="notice-item"><i className="notice-info"/><div><strong>Shift schedule updated</strong><span>North Zone schedule was published.</span><small>1 hour ago</small></div></div><div className="notice-item"><i className="notice-success"/><div><strong>Weekly report is ready</strong><span>Your performance summary is available.</span><small>3 hours ago</small></div></div></div>}
 
-          {portal === "customer" ? <CustomerPortal /> : portal === "platform" ? <PlatformPortal /> : null}\n          <section className={`metric-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
+          {portal === "customer" ? <CustomerPortal /> : portal === "platform" ? <PlatformPortal /> : null}
+          <section className={`metric-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
             {metrics.map((metric, index) => {
               const Icon = iconMap[metric.icon] ?? Activity;
               return <motion.article className="metric-card glass-panel" key={metric.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:index*.07,duration:.38}}>
