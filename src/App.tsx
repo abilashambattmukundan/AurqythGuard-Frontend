@@ -18,6 +18,7 @@ import PlatformPortal from "./features/platform/PlatformPortal";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
+import { getNotifications } from "./features/notifications/notificationApi";
 import { getNavigation, roleFallbackModules } from "./lib/navigation";
 import LoginPage from "./features/auth/LoginPage";
 import { getCurrentSession, signOut, type ValidatedSession } from "./lib/session";
@@ -117,6 +118,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const [noticeOpen, setNoticeOpen] = useState(false);
   const navigationQuery = useQuery({ queryKey: ["identity-navigation"], queryFn: getNavigation, retry: false, staleTime: 60_000 });
   const dashboardQuery = useQuery({ queryKey: ["dashboard-overview"], queryFn: getDashboardOverview, enabled: portal === "company", retry: false, staleTime: 30_000 });
+  const notificationsQuery = useQuery({ queryKey: ["notifications-preview"], queryFn: getNotifications, enabled: noticeOpen, retry: false, staleTime: 15_000 });
 
   const moduleIdByLabel: Record<string,string> = {
     "Overview":"overview","Live operations":"live-operations","Employees":"employees",
@@ -239,7 +241,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           </section>
 
           {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
-          {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>3 new</span></div><div className="notice-item"><i className="notice-warning"/><div><strong>Verification needs review</strong><span>3 visit records are awaiting review.</span><small>12 minutes ago</small></div></div><div className="notice-item"><i className="notice-info"/><div><strong>Shift schedule updated</strong><span>North Zone schedule was published.</span><small>1 hour ago</small></div></div><div className="notice-item"><i className="notice-success"/><div><strong>Weekly report is ready</strong><span>Your performance summary is available.</span><small>3 hours ago</small></div></div></div>}
+          {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>{notificationsQuery.data?.filter(item=>!item.read).length ?? "—"} unread</span></div>{notificationsQuery.isLoading?<div className="notice-empty">Loading notifications…</div>:notificationsQuery.isError?<div className="notice-empty">Notifications are temporarily unavailable.</div>:notificationsQuery.data?.length?notificationsQuery.data.map(item=><div className="notice-item" key={item.id}><i className={`notice-${item.severity}`}/><div><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small></div></div>):<div className="notice-empty">You are all caught up.</div>}</div>}
 
           {portal === "customer" && active !== "Help & support" ? <CustomerPortal activeSection={active} /> : portal === "platform" && (active === "Overview" || active === "Platform overview") ? <PlatformPortal onNavigate={setActive} /> : portal === "company" && active === "Overview" ? null : <ModuleWorkspace moduleName={active === "Overview" ? "Platform overview" : active} /> }
           <section className={`metric-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
