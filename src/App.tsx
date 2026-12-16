@@ -121,6 +121,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
+  const [collapsedGroups,setCollapsedGroups]=useState<string[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalSearch,setGlobalSearch] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
