@@ -42,6 +42,17 @@ const navGroups = [
   ]},
 ];
 
+const customerNav = [
+  { title: "YOUR BUSINESS", items: [
+    { label: "Visit history", icon: BadgeCheck },
+    { label: "Business locations", icon: Building2 },
+    { label: "Business profile", icon: BriefcaseBusiness },
+  ]},
+  { title: "SUPPORT", items: [
+    { label: "Help & support", icon: CircleHelp },
+  ]},
+];
+
 const platformNav = [
   { title: "PLATFORM", items: [
     { label: "Platform overview", icon: LayoutDashboard },
@@ -67,7 +78,7 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
 
-  const groups = portal === "platform" ? platformNav : navGroups;
+  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : navGroups;
   const title = active === "Overview" || active === "Platform overview" ? "Good morning, Abilash" : active;
   const subtitle = portal === "platform"
     ? "Your platform command centre. Here's what's happening across AurqythGuard."
@@ -112,7 +123,7 @@ function App() {
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const selected = active === item.label || (active === "Overview" && item.label === "Overview");
-                return <button key={item.label} className={`nav-item ${selected ? "nav-active" : ""}`} onClick={() => { setActive(item.label); setSidebarOpen(false); }}>
+                return <button key={item.label} className={`nav-item ${selected ? "nav-active" : ""}`} onClick={() => { setActive(item.label); if(portal==="customer"){const tab=item.label==="Visit history"?"visits":item.label==="Business locations"?"locations":"profile";document.dispatchEvent(new CustomEvent("customer-tab",{detail:tab}));} setSidebarOpen(false); }}>
                   <Icon size={17} strokeWidth={1.8}/><span>{item.label}</span>
                   {item.label === "Risk & investigations" && <i className="nav-count">7</i>}
                 </button>;
