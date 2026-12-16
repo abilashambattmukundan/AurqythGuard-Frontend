@@ -48,6 +48,34 @@ const navGroups = [
     { label: "Expenses & incentives", icon: Wallet },
     { label: "Reports & analytics", icon: FileBarChart },
   ]},
+  { title: "ORGANISATION", items: [
+    { label: "Branches", icon: Building2 }, { label: "Departments", icon: Users },
+    { label: "Territories", icon: MapPinned }, { label: "Company policies", icon: Settings2 },
+    { label: "Employee devices", icon: Fingerprint }, { label: "Authentication sessions", icon: Shield },
+  ]},
+  { title: "SCHEDULING & PRIVACY", items: [
+    { label: "Leave & breaks", icon: CalendarDays }, { label: "Privacy & compliance", icon: Shield },
+  ]},
+  { title: "LOCATION INTELLIGENCE", items: [
+    { label: "Geofences", icon: MapPinned }, { label: "Activity timeline", icon: Activity },
+  ]},
+  { title: "CUSTOMER & VERIFICATION", items: [
+    { label: "Customer QR codes", icon: ScanLine }, { label: "Dynamic verification", icon: BadgeCheck },
+    { label: "Visit evidence", icon: FileBarChart }, { label: "Customer discovery", icon: BriefcaseBusiness },
+    { label: "Visit lifecycle", icon: Route },
+  ]},
+  { title: "ANTI-FRAUD INTELLIGENCE", items: [
+    { label: "Fraud rules", icon: Shield }, { label: "Device integrity", icon: Fingerprint },
+    { label: "Identity verification", icon: BadgeCheck }, { label: "Collusion patterns", icon: Users },
+    { label: "Evidence & audit", icon: FileBarChart }, { label: "Risk scoring", icon: Activity },
+    { label: "Investigation centre", icon: ShieldCheck },
+  ]},
+  { title: "BUSINESS PERFORMANCE", items: [
+    { label: "Campaigns", icon: BriefcaseBusiness }, { label: "Leads & sales", icon: Activity },
+    { label: "Performance analytics", icon: FileBarChart }, { label: "Daily reports", icon: ClipboardList },
+    { label: "Reimbursements", icon: Wallet }, { label: "Incentives", icon: CreditCard },
+    { label: "Notifications", icon: Bell }, { label: "Advanced analytics", icon: Activity },
+  ]},
 ];
 
 const customerNav = [
@@ -93,7 +121,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
-    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit",
+    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics"
   };
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
