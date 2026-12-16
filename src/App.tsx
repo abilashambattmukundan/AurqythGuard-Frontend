@@ -58,6 +58,7 @@ const navGroups = [
   { title: "ORGANISATION", items: [
     { label: "Branches", icon: Building2 }, { label: "Departments", icon: Users },
     { label: "Territories", icon: MapPinned }, { label: "Company policies", icon: Settings2 },
+    { label: "Roles & permissions", icon: ShieldCheck },
     { label: "Employee devices", icon: Fingerprint }, { label: "Authentication sessions", icon: Shield },
   ]},
   { title: "SCHEDULING & PRIVACY", items: [
@@ -140,7 +141,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
-    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics"
+    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Roles & permissions":"roles","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics"
   };
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
