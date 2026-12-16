@@ -115,6 +115,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [globalSearch,setGlobalSearch] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
   const navigationQuery = useQuery({ queryKey: ["identity-navigation"], queryFn: getNavigation, retry: false, staleTime: 60_000 });
   const dashboardQuery = useQuery({ queryKey: ["dashboard-overview"], queryFn: getDashboardOverview, enabled: portal === "company", retry: false, staleTime: 30_000 });
@@ -240,10 +241,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><FileBarChart size={15}/> Open reports</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
           </section>
 
-          {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
+          {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus value={globalSearch} placeholder="Search employees, customers, visits, reports..." onChange={e=>setGlobalSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setSearchOpen(false);if(e.key==="Enter"&&globalSearch.trim()){setActive("Global search");setSearchOpen(false);}}}/><kbd>ESC</kbd></div>}
           {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>{notificationsQuery.data?.filter(item=>!item.read).length ?? "—"} unread</span></div>{notificationsQuery.isLoading?<div className="notice-empty">Loading notifications…</div>:notificationsQuery.isError?<div className="notice-empty">Notifications are temporarily unavailable.</div>:notificationsQuery.data?.length?notificationsQuery.data.map(item=><div className="notice-item" key={item.id}><i className={`notice-${item.severity}`}/><div><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small></div></div>):<div className="notice-empty">You are all caught up.</div>}</div>}
 
-          {portal === "customer" && active !== "Help & support" ? <CustomerPortal activeSection={active} /> : portal === "platform" && (active === "Overview" || active === "Platform overview") ? <PlatformPortal onNavigate={setActive} /> : portal === "company" && active === "Overview" ? null : <ModuleWorkspace moduleName={active === "Overview" ? "Platform overview" : active} /> }
+          {portal === "customer" && active !== "Help & support" ? <CustomerPortal activeSection={active} /> : portal === "platform" && (active === "Overview" || active === "Platform overview") ? <PlatformPortal onNavigate={setActive} /> : portal === "company" && active === "Overview" ? null : <ModuleWorkspace moduleName={active === "Overview" ? "Platform overview" : active} initialSearch={active==="Global search"?globalSearch:""} /> }
           <section className={`metric-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             {metrics.map((metric, index) => {
               const Icon = iconMap[metric.icon] ?? Activity;
