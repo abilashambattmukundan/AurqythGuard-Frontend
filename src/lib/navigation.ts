@@ -9,7 +9,7 @@ export interface NavigationResponse {
 
 export const roleFallbackModules: Partial<Record<UserRole, string[]>> = {
   "Company Owner": ["overview","live-operations","employees","attendance","schedules","customers-visits","routes","tasks","verification","risk","expenses","reports","settings","privacy","audit","support"],
-  "Company Admin": ["overview","live-operations","employees","attendance","schedules","customers-visits","routes","tasks","verification","risk","expenses","reports","settings"],
+  "Company Admin": ["overview","live-operations","employees","attendance","schedules","customers-visits","routes","tasks","verification","risk","expenses","reports","settings","privacy"],
   "HR Admin": ["overview","employees","attendance","schedules","privacy"],
   "Field Manager": ["overview","live-operations","employees","customers-visits","routes","tasks","verification"],
   "Regional Manager": ["overview","live-operations","employees","attendance","customers-visits","routes","reports"],
