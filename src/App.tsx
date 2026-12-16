@@ -188,7 +188,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
         <div className="workspace-switch">
           <div className="workspace-avatar">{portal === "platform" ? <Globe2 size={17}/> : portal === "customer" ? <BadgeCheck size={17}/> : <Building2 size={17}/>}</div>
           <div className="workspace-info"><strong>{portalName}</strong><span>{portal === "platform" ? "Global access" : portal === "customer" ? "Verified customer" : (session.branchName ?? "Tenant workspace")}</span></div>
-          <ChevronDown size={15} className="muted-icon"/>
+          
         </div>
         <div className="nav-scroll">
           {groups.map((group) => (
@@ -267,7 +267,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
 
           <section className={`dashboard-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             <article className="glass-panel chart-card">
-              <div className="section-head"><div><div className="section-kicker">PERFORMANCE PULSE</div><h2>Field activity overview</h2><p>Verified visits across your organisation</p></div><button className="select-period">Last 7 days <ChevronDown size={14}/></button></div>
+              <div className="section-head"><div><div className="section-kicker">PERFORMANCE PULSE</div><h2>Field activity overview</h2><p>Verified visits across your organisation</p></div><span className="select-period">Last 7 days</span></div>
               <div className="chart-legend"><span><i className="legend-dot cyan"/> Verified visits</span><span><i className="legend-dot violet"/> Daily target</span></div>
               <div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:12,right:8,left:-20,bottom:0}}>
                 <defs><linearGradient id="visitsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#49d8e8" stopOpacity={.25}/><stop offset="95%" stopColor="#49d8e8" stopOpacity={0}/></linearGradient></defs>
@@ -278,7 +278,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             </article>
 
             <article className="glass-panel health-card">
-              <div className="section-head"><div><div className="section-kicker">OPERATIONAL HEALTH</div><h2>Team pulse</h2><p>Live workforce snapshot</p></div><button className="icon-button" aria-label="More team pulse options"><MoreHorizontal size={18}/></button></div>
+              <div className="section-head"><div><div className="section-kicker">OPERATIONAL HEALTH</div><h2>Team pulse</h2><p>Live workforce snapshot</p></div><span className="icon-button" aria-hidden="true"><MoreHorizontal size={18}/></span></div>
               <div className="health-score"><div className="score-ring" style={{background:"conic-gradient(#59d9df 0 "+pulseScore+"%,#24364b "+pulseScore+"% 100%)"}}><div><strong>{teamPulse?pulseScore.toFixed(1):"—"}</strong><span>HEALTH SCORE</span></div></div><div className="score-copy"><strong>{teamPulse?.statusLabel ?? "Awaiting health data"}</strong><span>{teamPulse?.description ?? "Operational health metrics will appear when the dashboard API is connected."}</span></div></div>
               <div className="health-list">
                 <div><span><i className="health-dot dot-green"/> On duty</span><strong>{teamPulse?.onDuty.toLocaleString("en-IN") ?? "—"} <small>/ {teamPulse?.totalEmployees.toLocaleString("en-IN") ?? "—"}</small></strong></div>
