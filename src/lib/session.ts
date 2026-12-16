@@ -7,7 +7,7 @@ export const sessionSchema = z.object({
   email: z.string().email(),
   role: z.enum([
     "Company Owner","Company Admin","HR Admin","Field Manager","Regional Manager",
-    "Finance Manager","Auditor","Field Employee","FieldGuard Super Admin",
+    "Finance Manager","Auditor","Field Employee","FieldGuard Super Admin","Customer",
   ]),
   tenantId: z.string().optional(),
   branchName: z.string().optional(),
