@@ -151,7 +151,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           <div className="workspace-avatar">{portal === "platform" ? <Globe2 size={17}/> : portal === "customer" ? <BadgeCheck size={17}/> : <Building2 size={17}/>}</div>
           <div className="workspace-info"><strong>{portalName}</strong><span>{portal === "platform" ? "Global access" : portal === "customer" ? "Verified customer" : (session.branchName ?? "Tenant workspace")}</span></div>
           <ChevronDown size={15} className="muted-icon"/>
-        </button>
+        </div>
         <div className="nav-scroll">
           {groups.map((group) => (
             <div className="nav-group" key={group.title}>
