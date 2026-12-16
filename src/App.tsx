@@ -5,7 +5,7 @@ import {
   Activity, AlertTriangle, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
   CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, CreditCard,
   Download, FileBarChart, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
-  Menu, MoreHorizontal, Search, Settings2, Shield, ShieldCheck, Sparkles, Users,
+  Menu, MoreHorizontal, Search, Settings2, Shield, ShieldCheck, Sparkles, Users, LogOut,
   Wallet, X, Zap, BadgeCheck, ClipboardList, Route, ScanLine,
 } from "lucide-react";
 import {
@@ -147,7 +147,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           <div className="brand-copy"><span>AURQYTH<span className="brand-accent">GUARD</span></span><small>FIELD INTELLIGENCE</small></div>
           <button className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"><X size={18}/></button>
         </div>
-        <button className="workspace-switch" onClick={() => setPortal(portal === "company" ? "platform" : portal === "platform" ? "customer" : "company")}>
+        <div className="workspace-switch">
           <div className="workspace-avatar">{portal === "platform" ? <Globe2 size={17}/> : portal === "customer" ? <BadgeCheck size={17}/> : <Building2 size={17}/>}</div>
           <div className="workspace-info"><strong>{portalName}</strong><span>{portal === "platform" ? "Global access" : portal === "customer" ? "Verified customer" : (session.branchName ?? "Tenant workspace")}</span></div>
           <ChevronDown size={15} className="muted-icon"/>
@@ -181,7 +181,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           <div className="profile-row">
             <div className="profile-avatar">{session.displayName.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</div>
             <div className="profile-info"><strong>{session.displayName}</strong><span>{role}</span></div>
-            <button className="icon-button profile-more" onClick={onLogout} aria-label="Sign out"><MoreHorizontal size={18}/></button>
+            <button className="icon-button profile-more" onClick={onLogout} aria-label="Sign out"><LogOut size={16}/></button>
           </div>
         </div>
       </aside>
@@ -197,10 +197,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)}><Search size={16}/><span>Search anything</span><kbd>⌘ K</kbd></button>
             <button className="icon-button notification-button" onClick={() => setNoticeOpen(!noticeOpen)} aria-label="Notifications"><Bell size={18}/><i/></button>
             <div className="top-divider"/>
-            <div className="role-menu-wrap">
+            {import.meta.env.DEV && <div className="role-menu-wrap">
               <button className="role-trigger" onClick={() => setRoleOpen(!roleOpen)}><div className="mini-avatar">{session.displayName.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</div><span>{role}</span><ChevronDown size={14}/></button>
               {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);if(r==="FieldGuard Super Admin")setPortal("platform");else if(r==="Customer")setPortal("customer");else setPortal("company");setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
-            </div>
+            </div>}
           </div>
         </header>
 
