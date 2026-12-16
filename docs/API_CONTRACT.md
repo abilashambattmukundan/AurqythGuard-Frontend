@@ -76,7 +76,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 |---|---|---|
 | GET | `/customer/summary` | Customer portal summary |
 | GET | `/customer/visits` | Visit history and pending confirmations |
-| POST | `/customer/visits/{id}/confirm` | Submit an explicit visit confirmation |
+| POST | `/customer/visits/{id}/confirm` | Submit an explicit visit confirmation |\n| POST | `/customer/visits/{id}/reject` | Reject an incorrect visit claim with a reason |\n| POST | `/customer/visits/{id}/feedback` | Submit visit feedback |\n| POST | `/customer/visits/{id}/report` | Report an incorrect employee claim |\n| PATCH | `/customer/profile/contact` | Update authorized business contact details |
 | GET | `/customer/locations` | Registered business locations |
 | GET | `/customer/profile` | Verified business profile |
 
