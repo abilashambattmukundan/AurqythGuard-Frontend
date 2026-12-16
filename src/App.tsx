@@ -120,6 +120,14 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const navigationQuery = useQuery({ queryKey: ["identity-navigation"], queryFn: getNavigation, retry: false, staleTime: 60_000 });
   const dashboardQuery = useQuery({ queryKey: ["dashboard-overview"], queryFn: getDashboardOverview, enabled: portal === "company", retry: false, staleTime: 30_000 });
   const notificationsQuery = useQuery({ queryKey: ["notifications-preview"], queryFn: getNotifications, enabled: noticeOpen, retry: false, staleTime: 15_000 });
+  useEffect(()=>{
+    const handleShortcut=(event:KeyboardEvent)=>{
+      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setSearchOpen(true);}
+      if(event.key==="Escape"){setSearchOpen(false);setNoticeOpen(false);setRoleOpen(false);}
+    };
+    window.addEventListener("keydown",handleShortcut);
+    return ()=>window.removeEventListener("keydown",handleShortcut);
+  },[]);
 
   const moduleIdByLabel: Record<string,string> = {
     "Overview":"overview","Live operations":"live-operations","Employees":"employees",
