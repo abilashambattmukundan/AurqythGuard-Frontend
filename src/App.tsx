@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, BriefcaseBusiness,
-  Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
-  Clock3, Command, CreditCard, Download, Eye, FileBarChart, Fingerprint, Globe2,
-  LayoutDashboard, LifeBuoy, MapPinned, Menu, MoreHorizontal, Search, Settings2,
-  Shield, ShieldCheck, Sparkles, Users, Wallet, X, Zap, BadgeCheck, ClipboardList,
-  UserRound, Route, ScanLine, SlidersHorizontal, LogOut, PanelLeftClose,
+  Activity, AlertTriangle, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
+  CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, CreditCard,
+  Download, FileBarChart, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
+  Menu, MoreHorizontal, Search, Settings2, Shield, ShieldCheck, Sparkles, Users,
+  Wallet, X, Zap, BadgeCheck, ClipboardList, Route, ScanLine,
 } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
