@@ -16,7 +16,7 @@ export const roleFallbackModules: Partial<Record<UserRole, string[]>> = {
   "Finance Manager": ["overview","expenses","reports","reimbursements","incentives","sales"],
   Auditor: ["overview","verification","risk","reports","audit","privacy","fraud-rules","device-integrity","identity-verification","collusion","evidence-audit","risk-scoring","investigations"],
   "Field Employee": ["overview","attendance","customers-visits","tasks","expenses","privacy","leave","daily-reports","notifications"],
-  "FieldGuard Super Admin": ["platform-overview","companies","subscriptions","usage","security","audit","support"],
+  "FieldGuard Super Admin": ["platform-overview","companies","subscriptions","usage","security","audit","support","announcements","compliance"],
 };
 
 export async function getNavigation(): Promise<NavigationResponse> {
