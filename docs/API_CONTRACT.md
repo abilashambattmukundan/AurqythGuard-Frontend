@@ -86,7 +86,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET | `/notifications` | Notification feed |
 | GET | `/analytics/advanced` | Advanced analytics |
 | GET | `/search` | Permission-scoped global search |
-| GET | `/support/tickets` | Support history |
+| GET | `/support/tickets` | Tenant support history |\n| GET | `/privacy` | Privacy requests, disclosures and retention settings |
 
 ## Customer verification portal
 
@@ -108,7 +108,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 |---|---|---|
 | GET | `/platform/overview` | Platform-wide KPIs |
 | GET | `/platform/tenants` | Tenant directory |
-| GET | `/platform/health` | Service health |
+| GET | `/platform/health` | Service health |\n| GET | `/platform/support/tickets` | Platform support desk and tenant escalations |
 | GET | `/platform/subscriptions` | Subscription and billing records |
 | GET | `/platform/usage` | Usage and infrastructure |
 | GET | `/platform/security/events` | Platform security events |
