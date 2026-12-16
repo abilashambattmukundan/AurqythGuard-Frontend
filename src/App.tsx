@@ -43,7 +43,7 @@ const navGroups = [
     { label: "Verification", icon: ScanLine },
   ]},
   { title: "CONTROL CENTRE", items: [
-    { label: "Risk & investigations", icon: ShieldCheck },
+    { label: "Risk & investigations", icon: ShieldCheck },\n    { label: "Audit log", icon: Fingerprint },
     { label: "Expenses & incentives", icon: Wallet },
     { label: "Reports & analytics", icon: FileBarChart },
   ]},
@@ -92,7 +92,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
-    "Settings":"settings",
+    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit",
   };
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
@@ -172,7 +172,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             </div>
           ))}
           {portal === "company" && <div className="nav-group"><div className="nav-heading">PREFERENCES</div>
-            <button className={`nav-item ${active === "Settings" ? "nav-active" : ""}`} onClick={() => setActive("Settings")}><Settings2 size={17}/><span>Settings</span></button>
+            <button className={`nav-item ${active === "Settings" ? "nav-active" : ""}`} onClick={() => setActive("Settings")}><Settings2 size={17}/><span>Settings</span></button>\n            <button className={`nav-item ${active === "Privacy & compliance" ? "nav-active" : ""}`} onClick={() => setActive("Privacy & compliance")}><Shield size={17}/><span>Privacy & compliance</span></button>
             <button className={`nav-item ${active === "Help & support" ? "nav-active" : ""}`} onClick={() => setActive("Help & support")}><CircleHelp size={17}/><span>Help & support</span></button>
           </div>}
         </div>
