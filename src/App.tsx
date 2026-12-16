@@ -16,6 +16,7 @@ import type { PortalKind, UserRole } from "./types";
 import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
+import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import { getNavigation, roleFallbackModules } from "./lib/navigation";
 import LoginPage from "./features/auth/LoginPage";
 import { getCurrentSession, signOut, type ValidatedSession } from "./lib/session";
@@ -83,6 +84,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const navigationQuery = useQuery({ queryKey: ["identity-navigation"], queryFn: getNavigation, retry: false, staleTime: 60_000 });
+  const dashboardQuery = useQuery({ queryKey: ["dashboard-overview"], queryFn: getDashboardOverview, enabled: portal === "company", retry: false, staleTime: 30_000 });
 
   const moduleIdByLabel: Record<string,string> = {
     "Overview":"overview","Live operations":"live-operations","Employees":"employees",
@@ -129,7 +131,9 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     { ...demoMetrics[1], label: "Pending confirmations", value: "02", change: "Action required" },
     { ...demoMetrics[2], label: "Registered locations", value: "06", change: "All active" },
     { ...demoMetrics[3], label: "Open requests", value: "01", change: "Awaiting response" },
-  ] : demoMetrics, [portal]);
+  ] : dashboardQuery.data?.metrics ?? (import.meta.env.DEV ? demoMetrics : []), [portal, dashboardQuery.data]);
+  const activity = dashboardQuery.data?.activity ?? (import.meta.env.DEV ? demoActivity : []);
+  const trend = dashboardQuery.data?.trend ?? (import.meta.env.DEV ? demoTrend : []);
 
   const pageLabel = active === "Overview" ? "Overview" : active;
 
@@ -145,7 +149,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
         </div>
         <button className="workspace-switch" onClick={() => setPortal(portal === "company" ? "platform" : portal === "platform" ? "customer" : "company")}>
           <div className="workspace-avatar">{portal === "platform" ? <Globe2 size={17}/> : portal === "customer" ? <BadgeCheck size={17}/> : <Building2 size={17}/>}</div>
-          <div className="workspace-info"><strong>{portalName}</strong><span>{portal === "platform" ? "Global access" : portal === "customer" ? "Verified customer" : "Nexora Industries"}</span></div>
+          <div className="workspace-info"><strong>{portalName}</strong><span>{portal === "platform" ? "Global access" : portal === "customer" ? "Verified customer" : (session.branchName ?? "Tenant workspace")}</span></div>
           <ChevronDown size={15} className="muted-icon"/>
         </button>
         <div className="nav-scroll">
@@ -227,7 +231,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <article className="glass-panel chart-card">
               <div className="section-head"><div><div className="section-kicker">PERFORMANCE PULSE</div><h2>Field activity overview</h2><p>Verified visits across your organisation</p></div><button className="select-period">Last 7 days <ChevronDown size={14}/></button></div>
               <div className="chart-legend"><span><i className="legend-dot cyan"/> Verified visits</span><span><i className="legend-dot violet"/> Daily target</span></div>
-              <div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={demoTrend} margin={{top:12,right:8,left:-20,bottom:0}}>
+              <div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:12,right:8,left:-20,bottom:0}}>
                 <defs><linearGradient id="visitsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#49d8e8" stopOpacity={.25}/><stop offset="95%" stopColor="#49d8e8" stopOpacity={0}/></linearGradient></defs>
                 <CartesianGrid stroke="#ffffff" strokeOpacity={.055} vertical={false}/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill:"#78879d",fontSize:11}} dy={10}/><YAxis axisLine={false} tickLine={false} tick={{fill:"#78879d",fontSize:11}}/><Tooltip contentStyle={{background:"#111b2b",border:"1px solid #2a3a50",borderRadius:12,color:"#fff"}}/>
                 <Area type="monotone" dataKey="visits" stroke="#49d8e8" strokeWidth={2.5} fill="url(#visitsFill)" activeDot={{r:5,fill:"#49d8e8",stroke:"#0c1422",strokeWidth:3}}/>
@@ -251,7 +255,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <article className="glass-panel activity-card">
               <div className="section-head"><div><div className="section-kicker">LIVE FEED</div><h2>Recent activity</h2><p>Latest events from across your teams</p></div><button className="text-link" onClick={() => setActive("Activity log")}>View activity <ChevronRight size={14}/></button></div>
               <div className="activity-table">
-                {demoActivity.map((item,index)=><div className="activity-row" key={item.name}>
+                {activity.map((item,index)=><div className="activity-row" key={item.name}>
                   <div className={`activity-avatar avatar-${index}`}>{item.initials}</div><div className="activity-main"><strong>{item.name}</strong><span>{item.action}</span><small>{item.detail}</small></div><div className="activity-meta"><span className={`status-pill status-${index}`}>{item.status}</span><small>{item.time}</small></div>
                 </div>)}
               </div>
