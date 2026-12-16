@@ -135,6 +135,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   ] : dashboardQuery.data?.metrics ?? (import.meta.env.DEV ? demoMetrics : []), [portal, dashboardQuery.data]);
   const activity = dashboardQuery.data?.activity ?? (import.meta.env.DEV ? demoActivity : []);
   const trend = dashboardQuery.data?.trend ?? (import.meta.env.DEV ? demoTrend : []);
+  const dashboardSummary = dashboardQuery.data?.summary ?? (import.meta.env.DEV ? {totalVisits:7050,changePercent:14.8} : undefined);
+  const teamPulse = dashboardQuery.data?.teamPulse ?? (import.meta.env.DEV ? {score:96.8,onDuty:1142,totalEmployees:1284,approvedBreaks:86,awaitingCheckIn:56,statusLabel:"Excellent momentum",description:"Your field operations are performing above target."} : undefined);
+  const pulseScore = teamPulse?.score ?? 0;
+  const todayLabel = new Intl.DateTimeFormat("en-IN",{weekday:"long",day:"2-digit",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
 
   const pageLabel = active === "Overview" ? "Overview" : active;
 
@@ -207,7 +211,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
 
         <div className={`content-wrap portal-${portal}`}>
           <section className={`welcome-row ${!showHomeDashboard ? "portal-hidden" : ""}`}>
-            <div><div className="eyebrow"><span className="pulse-dot"/>{portal === "platform" ? "PLATFORM STATUS · OPERATIONAL" : "TUESDAY, 17 DECEMBER 2026 · LIVE OVERVIEW"}</div>
+            <div><div className="eyebrow"><span className="pulse-dot"/>{portal === "platform" ? "PLATFORM STATUS · OPERATIONAL" : `${todayLabel} · LIVE OVERVIEW`}</div>
               <h1>{title}<span className="title-period">.</span></h1><p>{subtitle}</p></div>
             <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><Download size={15}/> Export report</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
           </section>
@@ -237,16 +241,16 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
                 <CartesianGrid stroke="#ffffff" strokeOpacity={.055} vertical={false}/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill:"#78879d",fontSize:11}} dy={10}/><YAxis axisLine={false} tickLine={false} tick={{fill:"#78879d",fontSize:11}}/><Tooltip contentStyle={{background:"#111b2b",border:"1px solid #2a3a50",borderRadius:12,color:"#fff"}}/>
                 <Area type="monotone" dataKey="visits" stroke="#49d8e8" strokeWidth={2.5} fill="url(#visitsFill)" activeDot={{r:5,fill:"#49d8e8",stroke:"#0c1422",strokeWidth:3}}/>
               </AreaChart></ResponsiveContainer></div>
-              <div className="chart-footer"><span><i className="legend-dot cyan"/> Total visits <strong>7,050</strong></span><span className="chart-insight"><ArrowUpRight size={14}/> 14.8% above previous week</span></div>
+              <div className="chart-footer"><span><i className="legend-dot cyan"/> Total visits <strong>{dashboardSummary?.totalVisits?.toLocaleString("en-IN") ?? "—"}</strong></span><span className="chart-insight">{dashboardSummary ? <><ArrowUpRight size={14}/> {dashboardSummary.changePercent}% above previous week</> : "No comparison data"}</span></div>
             </article>
 
             <article className="glass-panel health-card">
               <div className="section-head"><div><div className="section-kicker">OPERATIONAL HEALTH</div><h2>Team pulse</h2><p>Live workforce snapshot</p></div><button className="icon-button" aria-label="More team pulse options"><MoreHorizontal size={18}/></button></div>
-              <div className="health-score"><div className="score-ring"><div><strong>96.8</strong><span>HEALTH SCORE</span></div></div><div className="score-copy"><strong>Excellent momentum</strong><span>Your field operations are performing above target.</span></div></div>
+              <div className="health-score"><div className="score-ring" style={{background:"conic-gradient(#59d9df 0 "+pulseScore+"%,#24364b "+pulseScore+"% 100%)"}}><div><strong>{teamPulse?pulseScore.toFixed(1):"—"}</strong><span>HEALTH SCORE</span></div></div><div className="score-copy"><strong>{teamPulse?.statusLabel ?? "Awaiting health data"}</strong><span>{teamPulse?.description ?? "Operational health metrics will appear when the dashboard API is connected."}</span></div></div>
               <div className="health-list">
-                <div><span><i className="health-dot dot-green"/> On duty</span><strong>1,142 <small>/ 1,284</small></strong></div>
-                <div><span><i className="health-dot dot-cyan"/> On approved break</span><strong>86</strong></div>
-                <div><span><i className="health-dot dot-amber"/> Awaiting check-in</span><strong>56</strong></div>
+                <div><span><i className="health-dot dot-green"/> On duty</span><strong>{teamPulse?.onDuty.toLocaleString("en-IN") ?? "—"} <small>/ {teamPulse?.totalEmployees.toLocaleString("en-IN") ?? "—"}</small></strong></div>
+                <div><span><i className="health-dot dot-cyan"/> On approved break</span><strong>{teamPulse?.approvedBreaks.toLocaleString("en-IN") ?? "—"}</strong></div>
+                <div><span><i className="health-dot dot-amber"/> Awaiting check-in</span><strong>{teamPulse?.awaitingCheckIn.toLocaleString("en-IN") ?? "—"}</strong></div>
               </div>
               <button className="text-link" onClick={() => setActive("Live operations")}>View live operations <ChevronRight size={15}/></button>
             </article>
