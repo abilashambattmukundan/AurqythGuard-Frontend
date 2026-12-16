@@ -8,7 +8,8 @@ export type UserRole =
   | "Finance Manager"
   | "Auditor"
   | "Field Employee"
-  | "FieldGuard Super Admin";
+  | "FieldGuard Super Admin"
+  | "Customer";
 
 export interface SessionUser {
   id: string;
