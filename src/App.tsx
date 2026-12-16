@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
   CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, CreditCard,
-  Download, FileBarChart, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
+  FileBarChart, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
   Menu, MoreHorizontal, Search, Settings2, Shield, ShieldCheck, Sparkles, Users, LogOut,
   Wallet, X, Zap, BadgeCheck, ClipboardList, Route, ScanLine,
 } from "lucide-react";
@@ -271,9 +271,6 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   );
 }
 
-function ShieldAlertIcon() {
-  return <ShieldCheck size={17}/>;
-}
 
 function App() {
   const [session,setSession]=useState<ValidatedSession|null>(null);
