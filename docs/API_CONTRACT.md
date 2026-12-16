@@ -49,7 +49,8 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET/POST/PUT | `/tenants/branches` | Branch management |
 | GET/POST/PUT | `/tenants/departments` | Department management |
 | GET/POST/PUT | `/tenants/territories` | Territory management |
-| GET | `/tenants/policies` | Company policy configuration |\n| GET/POST/PUT | `/roles` | Tenant role and permission-set management |
+| GET | `/tenants/policies` | Company policy configuration |
+| GET/POST/PUT | `/roles` | Tenant role and permission-set management |
 | GET | `/devices` | Device registration and trust status |
 | POST | `/devices/{id}/approve` | Approve an employee device |
 | POST | `/devices/{id}/mark-lost` | Mark a device lost |
