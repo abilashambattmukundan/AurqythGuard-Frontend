@@ -125,7 +125,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const portalName = portal === "platform" ? "Platform console" : portal === "customer" ? "Customer verification" : "Company workspace";
   const metrics = dashboardQuery.data?.metrics ?? (import.meta.env.DEV ? demoMetrics : []);
   const activity = dashboardQuery.data?.activity ?? (import.meta.env.DEV ? demoActivity : []);
-  const trend = dashboardQuery.data?.trend ?? (import.meta.env.DEV ? demoTrend : []);
+  const trend = dashboardQuery.data?.trend ?? (import.meta.env.DEV ? [...demoTrend] : []);
   const dashboardSummary = dashboardQuery.data?.summary ?? (import.meta.env.DEV ? {totalVisits:7050,changePercent:14.8} : undefined);
   const teamPulse = dashboardQuery.data?.teamPulse ?? (import.meta.env.DEV ? {score:96.8,onDuty:1142,totalEmployees:1284,approvedBreaks:86,awaitingCheckIn:56,statusLabel:"Excellent momentum",description:"Your field operations are performing above target."} : undefined);
   const attention = dashboardQuery.data?.attention ?? (import.meta.env.DEV ? demoAttention : undefined);
