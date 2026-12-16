@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Building2, CreditCard, Database, Globe2, Server, ShieldAlert, ShieldCheck, Users } from "lucide-react";
+import { Activity, ArrowUpRight, Building2, Database, Globe2, Server, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import { api } from "../../lib/api";
 
 type Row=Record<string,unknown>;
