@@ -97,7 +97,7 @@ const platformNav = [
     { label: "Usage & infrastructure", icon: Activity },
     { label: "Security centre", icon: Shield },
     { label: "Global audit log", icon: Fingerprint },
-    { label: "Support desk", icon: LifeBuoy },
+    { label: "Support desk", icon: LifeBuoy },\n    { label: "Platform announcements", icon: Bell },\n    { label: "Security & compliance", icon: ShieldCheck },
   ]},
 ];
 
@@ -121,7 +121,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
-    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics"
+    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics"
   };
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
@@ -133,7 +133,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     schedules: CalendarDays, customers: BriefcaseBusiness, routes: Route, tasks: ClipboardList,
     verification: ScanLine, risk: ShieldCheck, expenses: Wallet, reports: FileBarChart,
     settings: Settings2, support: CircleHelp, companies: Building2, subscriptions: CreditCard,
-    security: Shield, audit: Fingerprint,
+    security: Shield, audit: Fingerprint, announcements: Bell, compliance: ShieldCheck,
   };
   const serverNavGroups = navigationQuery.data?.items.reduce<Array<{title:string;items:Array<{label:string;icon:typeof Users}>}>>((acc,item) => {
     let group = acc.find(entry => entry.title === item.group);
@@ -193,7 +193,6 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           ))}
           {portal === "company" && <div className="nav-group"><div className="nav-heading">PREFERENCES</div>
             {allowedForRole.includes("settings") && <button className={`nav-item ${active === "Settings" ? "nav-active" : ""}`} onClick={() => setActive("Settings")}><Settings2 size={17}/><span>Settings</span></button>}
-            {allowedForRole.includes("privacy") && <button className={`nav-item ${active === "Privacy & compliance" ? "nav-active" : ""}`} onClick={() => setActive("Privacy & compliance")}><Shield size={17}/><span>Privacy & compliance</span></button>}
             <button className={`nav-item ${active === "Help & support" ? "nav-active" : ""}`} onClick={() => setActive("Help & support")}><CircleHelp size={17}/><span>Help & support</span></button>
           </div>}
         </div>
