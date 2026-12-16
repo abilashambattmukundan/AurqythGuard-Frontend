@@ -25,7 +25,7 @@ function displayValue(value: unknown): string {
 function columnValue(row:RecordItem,column:string,index:number):string{
  const normalized=column.toLowerCase().replace(/[^a-z0-9]/g,"");
  const entry=Object.entries(row).find(([key])=>key.toLowerCase().replace(/[^a-z0-9]/g,"")===normalized||key.toLowerCase().replace(/[^a-z0-9]/g,"").includes(normalized));
- return displayValue(entry?.[1]??Object.values(row)[index]);
+ return displayValue(entry?.[1]);
 }
 export default function ModuleWorkspace({moduleName,initialSearch=""}:{moduleName:string;initialSearch?:string}) {
   const definition=moduleRegistry[moduleName];
