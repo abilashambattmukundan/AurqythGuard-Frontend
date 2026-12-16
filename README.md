@@ -4,7 +4,7 @@ AurqythGuard is an intelligent field workforce management platform for verified 
 
 ## Web experiences in this repository
 
-- **Company workspace:** role-scoped overview, workforce, attendance, schedules, visits, routes, tasks, verification, risk, expenses, reports, privacy, audit and support workspaces.
+- **Company workspace:** role-scoped overview, workforce, attendance, schedules, visits, routes, geofences, tasks, verification, risk, expenses, reports, privacy, audit and support workspaces. A module registry currently defines 56 web workspaces and API routes.
 - **Customer verification portal:** customer visit history, explicit visit confirmation, registered locations and verified business profile.
 - **Super-admin portal:** tenant operations, subscription administration, platform usage, service health, security and global audit areas.
 - **Authentication:** cookie-based sessions, MFA challenge handling and API-provided permission-aware navigation.
@@ -28,7 +28,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Configure `VITE_API_BASE_URL` to point to the AurqythGuard API (default: `/api/v1`).
+Configure `VITE_API_BASE_URL` to point to the AurqythGuard API (default: `/api/v1`). Configure `VITE_MAP_TILE_URL` with an approved map tile provider for production live-map rendering. Development uses OpenStreetMap tiles as a preview default.
 
 ## Validation
 
