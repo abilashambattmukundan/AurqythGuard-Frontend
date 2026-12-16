@@ -1,16 +1,14 @@
 # AurqythGuard Frontend
 
-AurqythGuard is a multi-application field workforce security and operations platform.
+React + TypeScript + Vite web frontend for the AurqythGuard field workforce platform.
 
-This repository is initialized for frontend development. Application source code will be developed on the `development/frontend` branch and promoted to `main` only after completion and validation.
+## Local development
 
-## Planned frontend experiences
+- `npm install`
+- `npm run dev`
+- `npm run typecheck`
+- `npm run build`
 
-- Company Administration Portal
-- Customer Verification Portal
-- Super Administration Portal
-- Employee-facing responsive experience, subject to the product architecture
+This repository covers the web experiences. The product blueprint specifies a separate Flutter employee mobile application. Demo records in the current UI are presentation fixtures only; production business data must come from backend APIs. Backend authorization and tenant isolation remain authoritative.
 
-## Design direction
-
-Responsive, accessible interfaces with a distinctive glass-inspired visual system, considered motion, and role-specific workflows.
+Development branch: `development/frontend`. Promote to `main` only after implementation and validation are complete.
