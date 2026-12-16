@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeCheck, Building2, CalendarDays, CheckCircle2, ChevronRight, Clock3, FileCheck2, HelpCircle, MapPin, ShieldCheck } from "lucide-react";
 
-export default function CustomerPortal() {
+export default function CustomerPortal({activeSection}:{activeSection:string}) {
   const [tab,setTab]=useState<"visits"|"locations"|"profile">("visits");
+  useEffect(()=>{if(activeSection==="Business locations")setTab("locations");else if(activeSection==="Business profile")setTab("profile");else if(activeSection==="Visit history")setTab("visits");},[activeSection]);
   return <div className="customer-portal">
     <div className="customer-hero">
       <div><div className="customer-kicker"><ShieldCheck size={14}/> SECURE CUSTOMER SPACE</div><h1>Your business, <em>verified.</em></h1><p>Review field visits, confirm service activity and keep your business details up to date.</p></div>
