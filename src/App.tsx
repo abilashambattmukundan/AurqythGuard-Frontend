@@ -1,0 +1,233 @@
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, BriefcaseBusiness,
+  Building2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
+  Clock3, Command, CreditCard, Download, Eye, FileBarChart, Fingerprint, Globe2,
+  LayoutDashboard, LifeBuoy, MapPinned, Menu, MoreHorizontal, Search, Settings2,
+  Shield, ShieldCheck, Sparkles, Users, Wallet, X, Zap, BadgeCheck, ClipboardList,
+  UserRound, Route, ScanLine, SlidersHorizontal, LogOut, PanelLeftClose,
+} from "lucide-react";
+import {
+  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
+import { demoActivity, demoMetrics, demoTrend } from "./data/demo";
+import type { PortalKind, UserRole } from "./types";
+
+const roles: UserRole[] = [
+  "Company Owner", "Company Admin", "HR Admin", "Field Manager",
+  "Regional Manager", "Finance Manager", "Auditor", "Field Employee",
+  "FieldGuard Super Admin",
+];
+
+const navGroups = [
+  { title: "WORKSPACE", items: [
+    { label: "Overview", icon: LayoutDashboard },
+    { label: "Live operations", icon: MapPinned },
+    { label: "Employees", icon: Users },
+    { label: "Attendance", icon: Clock3 },
+    { label: "Schedules & shifts", icon: CalendarDays },
+  ]},
+  { title: "FIELD INTELLIGENCE", items: [
+    { label: "Customers & visits", icon: BriefcaseBusiness },
+    { label: "Routes & territories", icon: Route },
+    { label: "Tasks & campaigns", icon: ClipboardList },
+    { label: "Verification", icon: ScanLine },
+  ]},
+  { title: "CONTROL CENTRE", items: [
+    { label: "Risk & investigations", icon: ShieldCheck },
+    { label: "Expenses & incentives", icon: Wallet },
+    { label: "Reports & analytics", icon: FileBarChart },
+  ]},
+];
+
+const platformNav = [
+  { title: "PLATFORM", items: [
+    { label: "Platform overview", icon: LayoutDashboard },
+    { label: "Companies", icon: Building2 },
+    { label: "Subscriptions", icon: CreditCard },
+    { label: "Usage & infrastructure", icon: Activity },
+    { label: "Security centre", icon: Shield },
+    { label: "Global audit log", icon: Fingerprint },
+    { label: "Support desk", icon: LifeBuoy },
+  ]},
+];
+
+const iconMap: Record<string, typeof Users> = {
+  users: Users, "badge-check": BadgeCheck, clock: Clock3, "shield-alert": AlertTriangle,
+};
+
+function App() {
+  const [portal, setPortal] = useState<PortalKind>("company");
+  const [role, setRole] = useState<UserRole>("Company Owner");
+  const [active, setActive] = useState("Overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [roleOpen, setRoleOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+
+  const groups = portal === "platform" ? platformNav : navGroups;
+  const title = active === "Overview" || active === "Platform overview" ? "Good morning, Abilash" : active;
+  const subtitle = portal === "platform"
+    ? "Your platform command centre. Here's what's happening across AurqythGuard."
+    : portal === "customer"
+      ? "A secure space to confirm visits and manage your business verification."
+      : "Your field operations at a glance. Here's the pulse of your organisation.";
+
+  const portalName = portal === "platform" ? "Platform console" : portal === "customer" ? "Customer verification" : "Company workspace";
+  const metrics = useMemo(() => portal === "platform" ? [
+    { ...demoMetrics[0], label: "Active companies", value: "86", change: "+6 this month" },
+    { ...demoMetrics[1], label: "Platform events", value: "2.4M", change: "+18.6%" },
+    { ...demoMetrics[2], label: "Service availability", value: "99.98%", change: "Within target" },
+    { ...demoMetrics[3], label: "Security alerts", value: "07", change: "3 high priority" },
+  ] : portal === "customer" ? [
+    { ...demoMetrics[0], label: "Verified visits", value: "18", change: "This month" },
+    { ...demoMetrics[1], label: "Pending confirmations", value: "02", change: "Action required" },
+    { ...demoMetrics[2], label: "Registered locations", value: "06", change: "All active" },
+    { ...demoMetrics[3], label: "Open requests", value: "01", change: "Awaiting response" },
+  ] : demoMetrics, [portal]);
+
+  const pageLabel = active === "Overview" ? "Overview" : active;
+
+  return (
+    <div className="app-shell">
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+        <div className="brand-row">
+          <div className="brand-mark"><Shield size={21} strokeWidth={2.2} /></div>
+          <div className="brand-copy"><span>AURQYTH<span className="brand-accent">GUARD</span></span><small>FIELD INTELLIGENCE</small></div>
+          <button className="icon-button sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"><X size={18}/></button>
+        </div>
+        <button className="workspace-switch" onClick={() => setPortal(portal === "company" ? "platform" : portal === "platform" ? "customer" : "company")}>
+          <div className="workspace-avatar">{portal === "platform" ? <Globe2 size={17}/> : portal === "customer" ? <BadgeCheck size={17}/> : <Building2 size={17}/>}</div>
+          <div className="workspace-info"><strong>{portalName}</strong><span>{portal === "platform" ? "Global access" : portal === "customer" ? "Verified customer" : "Nexora Industries"}</span></div>
+          <ChevronDown size={15} className="muted-icon"/>
+        </button>
+        <div className="nav-scroll">
+          {groups.map((group) => (
+            <div className="nav-group" key={group.title}>
+              <div className="nav-heading">{group.title}</div>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const selected = active === item.label || (active === "Overview" && item.label === "Overview");
+                return <button key={item.label} className={`nav-item ${selected ? "nav-active" : ""}`} onClick={() => { setActive(item.label); setSidebarOpen(false); }}>
+                  <Icon size={17} strokeWidth={1.8}/><span>{item.label}</span>
+                  {item.label === "Risk & investigations" && <i className="nav-count">7</i>}
+                </button>;
+              })}
+            </div>
+          ))}
+          {portal === "company" && <div className="nav-group"><div className="nav-heading">PREFERENCES</div>
+            <button className={`nav-item ${active === "Settings" ? "nav-active" : ""}`} onClick={() => setActive("Settings")}><Settings2 size={17}/><span>Settings</span></button>
+            <button className={`nav-item ${active === "Help & support" ? "nav-active" : ""}`} onClick={() => setActive("Help & support")}><CircleHelp size={17}/><span>Help & support</span></button>
+          </div>}
+        </div>
+        <div className="sidebar-bottom">
+          <div className="upgrade-card">
+            <div className="upgrade-icon"><Sparkles size={16}/></div>
+            <strong>Unlock more intelligence</strong>
+            <p>Explore advanced insights for your field teams.</p>
+            <button onClick={() => setActive("Plans & features")}>Explore features <ChevronRight size={14}/></button>
+          </div>
+          <div className="profile-row">
+            <div className="profile-avatar">AM</div>
+            <div className="profile-info"><strong>Abilash Mukundan</strong><span>{role}</span></div>
+            <button className="icon-button profile-more" aria-label="Profile options"><MoreHorizontal size={18}/></button>
+          </div>
+        </div>
+      </aside>
+      {sidebarOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={20}/></button>
+            <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{pageLabel}</strong></div>
+          </div>
+          <div className="topbar-actions">
+            <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)}><Search size={16}/><span>Search anything</span><kbd>⌘ K</kbd></button>
+            <button className="icon-button notification-button" onClick={() => setNoticeOpen(!noticeOpen)} aria-label="Notifications"><Bell size={18}/><i/></button>
+            <div className="top-divider"/>
+            <div className="role-menu-wrap">
+              <button className="role-trigger" onClick={() => setRoleOpen(!roleOpen)}><div className="mini-avatar">AM</div><span>{role}</span><ChevronDown size={14}/></button>
+              {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
+            </div>
+          </div>
+        </header>
+
+        <div className="content-wrap">
+          <section className="welcome-row">
+            <div><div className="eyebrow"><span className="pulse-dot"/>{portal === "platform" ? "PLATFORM STATUS · OPERATIONAL" : "TUESDAY, 17 DECEMBER 2026 · LIVE OVERVIEW"}</div>
+              <h1>{title}<span className="title-period">.</span></h1><p>{subtitle}</p></div>
+            <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><Download size={15}/> Export report</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
+          </section>
+
+          {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
+          {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>3 new</span></div><div className="notice-item"><i className="notice-warning"/><div><strong>Verification needs review</strong><span>3 visit records are awaiting review.</span><small>12 minutes ago</small></div></div><div className="notice-item"><i className="notice-info"/><div><strong>Shift schedule updated</strong><span>North Zone schedule was published.</span><small>1 hour ago</small></div></div><div className="notice-item"><i className="notice-success"/><div><strong>Weekly report is ready</strong><span>Your performance summary is available.</span><small>3 hours ago</small></div></div></div>}
+
+          <section className="metric-grid">
+            {metrics.map((metric, index) => {
+              const Icon = iconMap[metric.icon] ?? Activity;
+              return <motion.article className="metric-card glass-panel" key={metric.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:index*.07,duration:.38}}>
+                <div className="metric-top"><div className={`metric-icon metric-icon-${metric.tone}`}><Icon size={18}/></div><button className="icon-button tiny-more" aria-label={`More about ${metric.label}`}><MoreHorizontal size={17}/></button></div>
+                <div className="metric-value">{metric.value}</div><div className="metric-label">{metric.label}</div>
+                <div className={`metric-change ${metric.tone}`}>{metric.tone === "warning" ? <AlertTriangle size={13}/> : <ArrowUpRight size={14}/>}<span>{metric.change}</span><span className="change-period">{metric.tone === "warning" ? "" : "vs last period"}</span></div>
+                <div className="metric-glow"/>
+              </motion.article>;
+            })}
+          </section>
+
+          <section className="dashboard-grid">
+            <article className="glass-panel chart-card">
+              <div className="section-head"><div><div className="section-kicker">PERFORMANCE PULSE</div><h2>Field activity overview</h2><p>Verified visits across your organisation</p></div><button className="select-period">Last 7 days <ChevronDown size={14}/></button></div>
+              <div className="chart-legend"><span><i className="legend-dot cyan"/> Verified visits</span><span><i className="legend-dot violet"/> Daily target</span></div>
+              <div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={demoTrend} margin={{top:12,right:8,left:-20,bottom:0}}>
+                <defs><linearGradient id="visitsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#49d8e8" stopOpacity={.25}/><stop offset="95%" stopColor="#49d8e8" stopOpacity={0}/></linearGradient></defs>
+                <CartesianGrid stroke="#ffffff" strokeOpacity={.055} vertical={false}/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill:"#78879d",fontSize:11}} dy={10}/><YAxis axisLine={false} tickLine={false} tick={{fill:"#78879d",fontSize:11}}/><Tooltip contentStyle={{background:"#111b2b",border:"1px solid #2a3a50",borderRadius:12,color:"#fff"}}/>
+                <Area type="monotone" dataKey="visits" stroke="#49d8e8" strokeWidth={2.5} fill="url(#visitsFill)" activeDot={{r:5,fill:"#49d8e8",stroke:"#0c1422",strokeWidth:3}}/>
+              </AreaChart></ResponsiveContainer></div>
+              <div className="chart-footer"><span><i className="legend-dot cyan"/> Total visits <strong>7,050</strong></span><span className="chart-insight"><ArrowUpRight size={14}/> 14.8% above previous week</span></div>
+            </article>
+
+            <article className="glass-panel health-card">
+              <div className="section-head"><div><div className="section-kicker">OPERATIONAL HEALTH</div><h2>Team pulse</h2><p>Live workforce snapshot</p></div><button className="icon-button" aria-label="More team pulse options"><MoreHorizontal size={18}/></button></div>
+              <div className="health-score"><div className="score-ring"><div><strong>96.8</strong><span>HEALTH SCORE</span></div></div><div className="score-copy"><strong>Excellent momentum</strong><span>Your field operations are performing above target.</span></div></div>
+              <div className="health-list">
+                <div><span><i className="health-dot dot-green"/> On duty</span><strong>1,142 <small>/ 1,284</small></strong></div>
+                <div><span><i className="health-dot dot-cyan"/> On approved break</span><strong>86</strong></div>
+                <div><span><i className="health-dot dot-amber"/> Awaiting check-in</span><strong>56</strong></div>
+              </div>
+              <button className="text-link" onClick={() => setActive("Live operations")}>View live operations <ChevronRight size={15}/></button>
+            </article>
+          </section>
+
+          <section className="lower-grid">
+            <article className="glass-panel activity-card">
+              <div className="section-head"><div><div className="section-kicker">LIVE FEED</div><h2>Recent activity</h2><p>Latest events from across your teams</p></div><button className="text-link" onClick={() => setActive("Activity log")}>View activity <ChevronRight size={14}/></button></div>
+              <div className="activity-table">
+                {demoActivity.map((item,index)=><div className="activity-row" key={item.name}>
+                  <div className={`activity-avatar avatar-${index}`}>{item.initials}</div><div className="activity-main"><strong>{item.name}</strong><span>{item.action}</span><small>{item.detail}</small></div><div className="activity-meta"><span className={`status-pill status-${index}`}>{item.status}</span><small>{item.time}</small></div>
+                </div>)}
+              </div>
+            </article>
+            <article className="glass-panel attention-card">
+              <div className="section-head"><div><div className="section-kicker">PRIORITY QUEUE</div><h2>Needs attention</h2><p>Items that may need your review</p></div><span className="attention-count">07</span></div>
+              <div className="attention-item"><div className="attention-icon attention-red"><ShieldAlertIcon/></div><div><strong>Visit verification review</strong><span>3 records require an auditor decision</span></div><ChevronRight size={16}/></div>
+              <div className="attention-item"><div className="attention-icon attention-amber"><Clock3 size={17}/></div><div><strong>Attendance exceptions</strong><span>2 late check-ins need manager review</span></div><ChevronRight size={16}/></div>
+              <div className="attention-item"><div className="attention-icon attention-violet"><Wallet size={17}/></div><div><strong>Expense approvals</strong><span>2 claims are awaiting finance</span></div><ChevronRight size={16}/></div>
+              <button className="attention-button" onClick={() => setActive("Risk & investigations")}>Open review centre <ArrowUpRight size={15}/></button>
+            </article>
+          </section>
+          <footer className="footer"><span>© 2026 AurqythGuard. Built for trusted field operations.</span><span><i className="pulse-dot"/> All systems operational <span className="footer-separator">·</span> <button onClick={() => setActive("Help & support")}>Need help?</button></span></footer>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function ShieldAlertIcon() {
+  return <ShieldCheck size={17}/>;
+}
+
+export default App;
