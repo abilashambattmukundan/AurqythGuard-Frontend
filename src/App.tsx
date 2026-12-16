@@ -12,6 +12,8 @@ import {
 } from "recharts";
 import { demoActivity, demoMetrics, demoTrend } from "./data/demo";
 import type { PortalKind, UserRole } from "./types";
+import CustomerPortal from "./features/customer/CustomerPortal";
+import PlatformPortal from "./features/platform/PlatformPortal";
 
 const roles: UserRole[] = [
   "Company Owner", "Company Admin", "HR Admin", "Field Manager",
@@ -150,13 +152,13 @@ function App() {
             <div className="top-divider"/>
             <div className="role-menu-wrap">
               <button className="role-trigger" onClick={() => setRoleOpen(!roleOpen)}><div className="mini-avatar">AM</div><span>{role}</span><ChevronDown size={14}/></button>
-              {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
+              {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);if(r==="FieldGuard Super Admin")setPortal("platform");setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
             </div>
           </div>
         </header>
 
-        <div className="content-wrap">
-          <section className="welcome-row">
+        <div className={`content-wrap portal-${portal}`}>
+          <section className={`welcome-row ${portal !== "company" ? "portal-hidden" : ""}`}>
             <div><div className="eyebrow"><span className="pulse-dot"/>{portal === "platform" ? "PLATFORM STATUS · OPERATIONAL" : "TUESDAY, 17 DECEMBER 2026 · LIVE OVERVIEW"}</div>
               <h1>{title}<span className="title-period">.</span></h1><p>{subtitle}</p></div>
             <div className="welcome-actions"><button className="button-secondary" onClick={() => setActive("Reports & analytics")}><Download size={15}/> Export report</button><button className="button-primary" onClick={() => setActive(portal === "platform" ? "Companies" : "Employees")}><Zap size={15}/> {portal === "platform" ? "Manage tenants" : "Quick action"}</button></div>
@@ -165,7 +167,7 @@ function App() {
           {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus placeholder="Search employees, customers, visits, reports..." onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}/><kbd>ESC</kbd></div>}
           {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>3 new</span></div><div className="notice-item"><i className="notice-warning"/><div><strong>Verification needs review</strong><span>3 visit records are awaiting review.</span><small>12 minutes ago</small></div></div><div className="notice-item"><i className="notice-info"/><div><strong>Shift schedule updated</strong><span>North Zone schedule was published.</span><small>1 hour ago</small></div></div><div className="notice-item"><i className="notice-success"/><div><strong>Weekly report is ready</strong><span>Your performance summary is available.</span><small>3 hours ago</small></div></div></div>}
 
-          <section className="metric-grid">
+          {portal === "customer" ? <CustomerPortal /> : portal === "platform" ? <PlatformPortal /> : null}\n          <section className={`metric-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
             {metrics.map((metric, index) => {
               const Icon = iconMap[metric.icon] ?? Activity;
               return <motion.article className="metric-card glass-panel" key={metric.label} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:index*.07,duration:.38}}>
@@ -177,7 +179,7 @@ function App() {
             })}
           </section>
 
-          <section className="dashboard-grid">
+          <section className={`dashboard-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
             <article className="glass-panel chart-card">
               <div className="section-head"><div><div className="section-kicker">PERFORMANCE PULSE</div><h2>Field activity overview</h2><p>Verified visits across your organisation</p></div><button className="select-period">Last 7 days <ChevronDown size={14}/></button></div>
               <div className="chart-legend"><span><i className="legend-dot cyan"/> Verified visits</span><span><i className="legend-dot violet"/> Daily target</span></div>
@@ -201,7 +203,7 @@ function App() {
             </article>
           </section>
 
-          <section className="lower-grid">
+          <section className={`lower-grid ${portal !== "company" ? "portal-hidden" : ""}`}>
             <article className="glass-panel activity-card">
               <div className="section-head"><div><div className="section-kicker">LIVE FEED</div><h2>Recent activity</h2><p>Latest events from across your teams</p></div><button className="text-link" onClick={() => setActive("Activity log")}>View activity <ChevronRight size={14}/></button></div>
               <div className="activity-table">
@@ -218,7 +220,7 @@ function App() {
               <button className="attention-button" onClick={() => setActive("Risk & investigations")}>Open review centre <ArrowUpRight size={15}/></button>
             </article>
           </section>
-          <footer className="footer"><span>© 2026 AurqythGuard. Built for trusted field operations.</span><span><i className="pulse-dot"/> All systems operational <span className="footer-separator">·</span> <button onClick={() => setActive("Help & support")}>Need help?</button></span></footer>
+          <footer className={`footer ${portal !== "company" ? "portal-hidden" : ""}`}><span>© 2026 AurqythGuard. Built for trusted field operations.</span><span><i className="pulse-dot"/> All systems operational <span className="footer-separator">·</span> <button onClick={() => setActive("Help & support")}>Need help?</button></span></footer>
         </div>
       </main>
     </div>
