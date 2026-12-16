@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -17,6 +17,8 @@ import CustomerPortal from "./features/customer/CustomerPortal";
 import PlatformPortal from "./features/platform/PlatformPortal";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
 import { getNavigation, roleFallbackModules } from "./lib/navigation";
+import LoginPage from "./features/auth/LoginPage";
+import { getCurrentSession, signOut, type ValidatedSession } from "./lib/session";
 
 const roles: UserRole[] = [
   "Company Owner", "Company Admin", "HR Admin", "Field Manager",
@@ -72,9 +74,9 @@ const iconMap: Record<string, typeof Users> = {
   users: Users, "badge-check": BadgeCheck, clock: Clock3, "shield-alert": AlertTriangle,
 };
 
-function App() {
+function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>void}) {
   const [portal, setPortal] = useState<PortalKind>("company");
-  const [role, setRole] = useState<UserRole>("Company Owner");
+  const [role, setRole] = useState<UserRole>(session.role);
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
@@ -174,8 +176,8 @@ function App() {
           </div>
           <div className="profile-row">
             <div className="profile-avatar">AM</div>
-            <div className="profile-info"><strong>Abilash Mukundan</strong><span>{role}</span></div>
-            <button className="icon-button profile-more" aria-label="Profile options"><MoreHorizontal size={18}/></button>
+            <div className="profile-info"><strong>{session.displayName}</strong><span>{role}</span></div>
+            <button className="icon-button profile-more" onClick={onLogout} aria-label="Sign out"><MoreHorizontal size={18}/></button>
           </div>
         </div>
       </aside>
@@ -271,6 +273,20 @@ function App() {
 
 function ShieldAlertIcon() {
   return <ShieldCheck size={17}/>;
+}
+
+function App() {
+  const [session,setSession]=useState<ValidatedSession|null>(null);
+  const [checking,setChecking]=useState(true);
+  useEffect(()=>{
+    let active=true;
+    getCurrentSession().then(value=>{if(active)setSession(value);}).catch(()=>{if(active)setSession(null);}).finally(()=>{if(active)setChecking(false);});
+    return ()=>{active=false;};
+  },[]);
+  const handleLogout=async()=>{try{await signOut();}catch{/* Session may already be expired. */}finally{setSession(null);}};
+  if(checking)return <div className="auth-loading"><div className="brand-mark"><Shield size={20}/></div><span>Securing your workspace…</span></div>;
+  if(!session)return <LoginPage onSuccess={setSession}/>;
+  return <DashboardApp session={session} onLogout={handleLogout}/>;
 }
 
 export default App;
