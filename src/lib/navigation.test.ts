@@ -5,6 +5,7 @@ describe("role fallback navigation",()=>{
   it("limits HR administration to people and time operations",()=>{
     expect(roleFallbackModules["HR Admin"]).toEqual(expect.arrayContaining(["overview","employees","attendance","schedules","leave","privacy","hr-payroll","office-attendance","employee-onboarding","hr-approvals","tickets"]));
     expect(roleFallbackModules["HR Admin"]).not.toContain("expenses");
+    expect(roleFallbackModules["HR Admin"]).not.toContain("territory-analytics");
   });
   it("keeps finance access focused on expenses and reporting",()=>{
     expect(roleFallbackModules["Finance Manager"]).toEqual(expect.arrayContaining(["overview","expenses","reports","reimbursements","incentives"]));
