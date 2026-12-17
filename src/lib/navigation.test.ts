@@ -16,6 +16,10 @@ describe("role fallback navigation",()=>{
     expect(roleFallbackModules["Regional Manager"]).toContain("territory-analytics");
     expect(roleFallbackModules["Regional Manager"]).toContain("tickets");
   });
+  it("gives field employees self-service requests, payslips, documents and tickets",()=>{
+    expect(roleFallbackModules["Field Employee"]).toEqual(expect.arrayContaining(["attendance","my-requests","my-payslips","my-documents","tickets"]));
+    expect(roleFallbackModules["Field Employee"]).not.toContain("hr-payroll");
+  });
   it("provides platform-only modules to the super administrator",()=>{
     expect(roleFallbackModules["FieldGuard Super Admin"]).toContain("subscriptions");
     expect(roleFallbackModules["FieldGuard Super Admin"]).toContain("security");
