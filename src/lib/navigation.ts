@@ -15,7 +15,7 @@ export const roleFallbackModules: Partial<Record<UserRole, string[]>> = {
   "Regional Manager": ["overview","live-operations","employees","attendance","customers-visits","routes","reports","branches","territories","geofences","activity","performance","advanced-analytics","territory-analytics","tickets"],
   "Finance Manager": ["overview","expenses","reports","reimbursements","incentives","sales","hr-payroll","hr-approvals","tickets"],
   Auditor: ["overview","verification","risk","reports","audit","privacy","fraud-rules","device-integrity","identity-verification","collusion","evidence-audit","risk-scoring","investigations"],
-  "Field Employee": ["overview","attendance","customers-visits","tasks","expenses","privacy","leave","daily-reports","notifications"],
+  "Field Employee": ["overview","attendance","customers-visits","tasks","expenses","privacy","leave","daily-reports","notifications","my-requests","my-payslips","tickets"],
   "FieldGuard Super Admin": ["platform-overview","companies","subscriptions","usage","security","audit","support","announcements","compliance"],
 };
 
