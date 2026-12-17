@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
-  CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, CreditCard,
+  CalendarDays, Check, ChevronRight, CircleHelp, Clock3, CreditCard,
   FileBarChart, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
   Menu, MoreHorizontal, Search, Settings2, Shield, ShieldCheck, Sparkles, Users, LogOut,
   Wallet, X, Zap, BadgeCheck, ClipboardList, Route, ScanLine,
@@ -12,7 +12,7 @@ import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { demoActivity, demoAttention, demoMetrics, demoTrend } from "./data/demo";
-import type { PortalKind, UserRole } from "./types";
+import type { PortalKind } from "./types";
 import ModuleWorkspace from "./features/modules/ModuleWorkspace";
 import BackendUnavailable from "./components/BackendUnavailable";
 import LiveOperationsPage from "./features/location/LiveOperationsPage";
