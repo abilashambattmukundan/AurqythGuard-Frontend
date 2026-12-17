@@ -10,7 +10,7 @@ function val(row:Row,...keys:string[]):string{for(const k of keys){if(row[k]!==u
 type Tab="office"|"requests"|"payroll"|"onboarding"|"documents"|"performance"|"tickets"|"territory";
 const tabs:{id:Tab;label:string;icon:typeof Users}[]=[
 {id:"office",label:"Office attendance",icon:MapPin},{id:"requests",label:"Approvals",icon:CalendarCheck},{id:"payroll",label:"HR & payroll",icon:Wallet},{id:"onboarding",label:"Employee onboarding",icon:Users},{id:"documents",label:"Letters & signing",icon:FileSignature},{id:"performance",label:"Performance",icon:BarChart3},{id:"tickets",label:"Tickets",icon:Ticket},{id:"territory",label:"Territory reports",icon:Download}];
-export default function HRManagementPage({initialTab="office",allowedTabs}:{initialTab?:Tab;allowedTabs?:Tab[]}){
+export default function HRManagementPage({initialTab="office",allowedTabs}:{initialTab?:Tab;allowedTabs?:string[]}){
  const [tab,setTab]=useState<Tab>(initialTab);const [payrollSubtab,setPayrollSubtab]=useState<"overview"|"statutory"|"payslips">("statutory");const [requestType,setRequestType]=useState("leave");const [reason,setReason]=useState<Record<string,string>>({});
  const [office,setOffice]=useState({officeName:"",latitude:"",longitude:"",radiusMeters:"150",enforceOfficeCheckIn:true});
  const [tax,setTax]=useState({pfEnabled:true,pfEmployeeRate:"12",pfEmployerRate:"12",esiEnabled:true,esiEmployeeRate:"0.75",esiEmployerRate:"3.25",professionalTaxEnabled:true,professionalTaxMonthly:"",professionalTaxSlabsJson:"[]",tdsEnabled:true,tdsRegime:"new",tdsSlabsJson:"[]",effectiveFrom:""});
