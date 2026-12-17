@@ -35,11 +35,13 @@ MFA is a single login request with optional `mfaCode`; the backend does not use 
 | GET | `/attendance/me` | Authenticated employee attendance history |
 | POST | `/attendance/events` | Record a GPS/PIN/QR/manager attendance event |
 | POST | `/attendance/sync` | Submit idempotent offline attendance batch |
-| GET | `/attendance/corrections` | Permission-scoped correction queue |\n| GET | `/attendance/exceptions?limit=200` | Tenant-scoped feed of attendance records flagged for review or rejected; requires `attendance.review` |
+| GET | `/attendance/corrections` | Permission-scoped correction queue |
+| GET | `/attendance/exceptions?limit=200` | Tenant-scoped feed of attendance records flagged for review or rejected; requires `attendance.review` |
 | GET | `/attendance/corrections/me` | Employee correction history |
 | POST | `/attendance/corrections` | Submit an attendance correction |
 | POST | `/attendance/corrections/{id}/review` | Approve/reject a correction with note |
-| GET/POST | `/schedules` | List and create weekly employee schedules |\n| GET/POST | `/schedule-exceptions` | List and create tenant-scoped day-off, shift-override and unavailability exceptions; requires `schedule.manage` |
+| GET/POST | `/schedules` | List and create weekly employee schedules |
+| GET/POST | `/schedule-exceptions` | List and create tenant-scoped day-off, shift-override and unavailability exceptions; requires `schedule.manage` |
 | GET | `/employees/{employeeId}/schedules` | List one employee's schedules |
 | POST | `/branches/geofences` | Create a branch geofence |
 | GET | `/geofences` | List tenant geofences |
