@@ -1,41 +1,35 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, Clock3, MapPin, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Clock3, MapPin, RefreshCw, ShieldCheck, Users, Flame, SlidersHorizontal } from "lucide-react";
 import { CircleMarker, MapContainer, Popup, TileLayer, ZoomControl } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { api } from "../../lib/api";
-
-interface LiveEmployee {
- id:string;
- employeeName:string;
- branchName?:string;
- latitude:number;
- longitude:number;
- status:string;
- lastUpdatedAt:string;
- accuracyMeters?:number;
-}
-function parseEmployees(value:unknown):LiveEmployee[]{
- if(Array.isArray(value))return value as LiveEmployee[];
- if(value&&typeof value==="object"){const data=value as {items?:unknown;data?:unknown};if(Array.isArray(data.items))return data.items as LiveEmployee[];if(Array.isArray(data.data))return data.data as LiveEmployee[];}
- return [];
-}
+interface LiveEmployee {id:string;employeeName:string;branchName?:string;latitude:number;longitude:number;status:string;lastUpdatedAt:string;accuracyMeters?:number;}
+interface HeatPoint {id?:string;latitude:number;longitude:number;checkInCount:number;breachCount:number;intensity?:number;territoryName?:string;}
+function parseRows<T>(value:unknown):T[]{if(Array.isArray(value))return value as T[];if(value&&typeof value==="object"){const d=value as {items?:unknown;data?:unknown;results?:unknown};for(const k of ["items","data","results"] as const)if(Array.isArray(d[k]))return d[k] as T[];}return [];}
 export default function LiveOperationsPage(){
- const query=useQuery({queryKey:["live-operations-map"],queryFn:async()=>{const r=await api.get("/locations/live");return parseEmployees(r.data);},refetchInterval:30_000});
- const people=query.data??[];
- const valid=people.filter(p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);
- const center=useMemo<[number,number]>(()=>valid.length?[valid.reduce((s,p)=>s+p.latitude,0)/valid.length,valid.reduce((s,p)=>s+p.longitude,0)/valid.length]:[20.5937,78.9629],[valid]);
- const tileUrl=import.meta.env.VITE_MAP_TILE_URL||(import.meta.env.DEV?"https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png":"");
- const onDuty=people.filter(p=>/active|on.?duty/i.test(p.status)).length;
+ const client=useQueryClient();const [threshold,setThreshold]=useState(3);const [windowMinutes,setWindowMinutes]=useState(15);const [heatmapVisible,setHeatmapVisible]=useState(true);
+ const peopleQuery=useQuery({queryKey:["live-operations-map"],queryFn:async()=>{const r=await api.get("/locations/live");return parseRows<LiveEmployee>(r.data);},refetchInterval:30_000});
+ const heatQuery=useQuery({queryKey:["locations-heatmap"],queryFn:async()=>{const r=await api.get("/locations/heatmap",{params:{windowMinutes:60}});return parseRows<HeatPoint>(r.data);},refetchInterval:60_000});
+ const policyQuery=useQuery({queryKey:["geofence-alert-policy"],queryFn:async()=>{const r=await api.get("/geofences/alert-policy");return r.data as {breachThreshold?:number;windowMinutes?:number};}});
+ const policy=useMutation({mutationFn:async()=>api.put("/geofences/alert-policy",{breachThreshold:threshold,windowMinutes}),onSuccess:()=>client.invalidateQueries({queryKey:["geofence-alert-policy"]})});
+ const people=peopleQuery.data??[];const valid=people.filter(p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);
+ const heat=heatQuery.data??[];const validHeat=heat.filter(p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);
+ const center=useMemo<[number,number]>(()=>valid.length?[valid.reduce((s,p)=>s+p.latitude,0)/valid.length,valid.reduce((s,p)=>s+p.longitude,0)/valid.length]:validHeat.length?[validHeat.reduce((s,p)=>s+p.latitude,0)/validHeat.length,validHeat.reduce((s,p)=>s+p.longitude,0)/validHeat.length]:[20.5937,78.9629],[valid,validHeat]);
+ const tileUrl=import.meta.env.VITE_MAP_TILE_URL||(import.meta.env.DEV?"https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png":"");const onDuty=people.filter(p=>/active|on.?duty/i.test(p.status)).length;const breachTotal=heat.reduce((s,p)=>s+(Number(p.breachCount)||0),0);
  return <section className="live-operations-page">
-  <div className="live-map-heading"><div><div className="module-kicker"><MapPin size={13}/> AUTHORIZED LIVE FIELD ACTIVITY</div><h1>Live operations<span>.</span></h1><p>Location visibility is limited to active, authorized work windows and the viewer's permissions.</p></div><button className="module-refresh" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw size={14}/> Refresh</button></div>
-  <div className="live-map-stats"><div><Users size={16}/><strong>{people.length}</strong><span>Visible employees</span></div><div><ShieldCheck size={16}/><strong>{onDuty}</strong><span>On duty</span></div><div><Clock3 size={16}/><strong>30 sec</strong><span>Refresh interval</span></div></div>
-  <div className="live-map-layout"><div className="live-map-panel">
-    {tileUrl?<MapContainer center={center} zoom={valid.length?6:5} scrollWheelZoom zoomControl={false} className="live-map"><TileLayer attribution='&copy; OpenStreetMap contributors' url={tileUrl}/><ZoomControl position="bottomright"/>{valid.map(person=><CircleMarker key={person.id} center={[person.latitude,person.longitude]} radius={8} pathOptions={{color:/active|on.?duty/i.test(person.status)?"#55d6a4":"#e6b566",fillOpacity:.85,weight:2}}><Popup><strong>{person.employeeName}</strong><br/>{person.branchName??"Branch unavailable"}<br/>{person.status}<br/>Accuracy: {person.accuracyMeters??"—"} m</Popup></CircleMarker>)}</MapContainer>:<div className="map-config-state"><MapPin size={24}/><strong>Map provider configuration required</strong><span>Set VITE_MAP_TILE_URL to an approved tile provider before production use.</span></div>}
-    {query.isLoading&&<div className="map-overlay">Loading authorized field locations…</div>}
-    {query.isError&&<div className="map-overlay map-error"><CircleAlert size={15}/> Live location data could not be loaded.</div>}
-    {!query.isLoading&&!query.isError&&valid.length===0&&<div className="map-empty"><MapPin size={17}/> No active location points are available for your permitted scope.</div>}
-  </div><aside className="live-employee-list"><div className="live-list-head"><strong>Field team</strong><span>{valid.length} locations</span></div>{query.isLoading?<div className="platform-loading">Loading team…</div>:valid.length===0?<div className="platform-loading">No visible team locations.</div>:valid.map(person=><div className="live-person" key={person.id}><div className="live-person-avatar">{person.employeeName.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div><div><strong>{person.employeeName}</strong><span>{person.branchName??"Branch not supplied"}</span><small>{new Date(person.lastUpdatedAt).toLocaleTimeString()}</small></div><i className={/active|on.?duty/i.test(person.status)?"live-green":"live-amber"}/></div>)}</aside></div>
-  <div className="live-map-privacy"><ShieldCheck size={14}/> The map shows only location events authorized by the employee's disclosed schedule. Out-of-window tracking is not supported.</div>
- </section>;
+ <div className="live-map-heading"><div><div className="module-kicker"><MapPin size={13}/> AUTHORIZED LIVE FIELD ACTIVITY</div><h1>Live operations<span>.</span></h1><p>Location visibility is limited to active, authorized work windows and the viewer's permissions.</p></div><button className="module-refresh" onClick={()=>{peopleQuery.refetch();heatQuery.refetch();}} disabled={peopleQuery.isFetching||heatQuery.isFetching}><RefreshCw size={14}/> Refresh</button></div>
+ <div className="live-map-stats"><div><Users size={16}/><strong>{people.length}</strong><span>Visible employees</span></div><div><ShieldCheck size={16}/><strong>{onDuty}</strong><span>On duty</span></div><div><AlertTriangle size={16}/><strong>{breachTotal}</strong><span>Recent breaches</span></div></div>
+ <div className="geofence-alert-config"><div className="geofence-alert-head"><div><div className="module-kicker"><SlidersHorizontal size={13}/> AUTOMATED GEOFENCE ALERTS</div><strong>Notify when territory breaches reach the threshold</strong><p>Set how many breach events within a rolling time window trigger a notification to authorized managers.</p></div><span className="geofence-threshold-value">{threshold} <small>breaches</small></span></div>
+ <input aria-label="Geofence breach notification threshold" type="range" min="1" max="10" step="1" value={threshold} onChange={e=>setThreshold(Number(e.target.value))} className="geofence-threshold-slider"/><div className="geofence-slider-labels"><span>1 · Immediate</span><span>10 · Higher threshold</span></div>
+ <div className="geofence-alert-footer"><label>Alert window<select value={windowMinutes} onChange={e=>setWindowMinutes(Number(e.target.value))}><option value={5}>5 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={60}>60 minutes</option></select></label><span>{policyQuery.isError?"Saved policy unavailable":policyQuery.data?"Saved: "+(policyQuery.data.breachThreshold??"—")+" breaches / "+(policyQuery.data.windowMinutes??"—")+" min":"Loading saved policy…"}</span><button className="module-create" disabled={policy.isPending||policyQuery.isLoading} onClick={()=>policy.mutate()}>{policy.isPending?"Saving…":"Save alert threshold"}</button></div>
+ {policy.isError&&<small className="geofence-policy-error">Policy could not be saved. Check your permission and retry.</small>}{policy.isSuccess&&<small className="geofence-policy-success">Alert threshold saved.</small>}</div>
+ <div className="live-map-layout"><div className="live-map-panel">
+ {tileUrl?<MapContainer center={center} zoom={valid.length||validHeat.length?6:5} scrollWheelZoom zoomControl={false} className="live-map"><TileLayer attribution='&copy; OpenStreetMap contributors' url={tileUrl}/><ZoomControl position="bottomright"/>
+ {heatmapVisible&&validHeat.map((point,index)=>{const count=Math.max(0,Number(point.checkInCount)||0);const breaches=Math.max(0,Number(point.breachCount)||0);const intensity=Math.min(1,Math.max(Number(point.intensity)||0,count/50,breaches/10));const radius=13+Math.round(intensity*25);const color=breaches>0?"#ff675f":intensity>.65?"#ffad55":"#51d8d4";return <><CircleMarker key={"heat-"+(point.id??index)} center={[point.latitude,point.longitude]} radius={radius} pathOptions={{color,fillColor:color,fillOpacity:.12+intensity*.22,opacity:.35,weight:1}}/><CircleMarker key={"core-"+(point.id??index)} center={[point.latitude,point.longitude]} radius={4+Math.round(intensity*5)} pathOptions={{color,fillColor:color,fillOpacity:.7,weight:1}}><Popup><strong>{point.territoryName??"Territory activity hotspot"}</strong><br/>Check-ins: {count}<br/>Geofence breaches: {breaches}</Popup></CircleMarker></>;})}
+ {valid.map(person=><CircleMarker key={person.id} center={[person.latitude,person.longitude]} radius={7} pathOptions={{color:/active|on.?duty/i.test(person.status)?"#55d6a4":"#e6b566",fillOpacity:.9,weight:2}}><Popup><strong>{person.employeeName}</strong><br/>{person.branchName??"Branch unavailable"}<br/>{person.status}<br/>Accuracy: {person.accuracyMeters??"—"} m</Popup></CircleMarker>)}</MapContainer>:<div className="map-config-state"><MapPin size={24}/><strong>Map provider configuration required</strong><span>Set VITE_MAP_TILE_URL to an approved tile provider before production use.</span></div>}
+ {peopleQuery.isLoading&&<div className="map-overlay">Loading authorized field locations…</div>}{peopleQuery.isError&&<div className="map-overlay map-error"><AlertTriangle size={15}/> Live location data could not be loaded.</div>}
+ {!peopleQuery.isLoading&&!peopleQuery.isError&&valid.length===0&&<div className="map-empty"><MapPin size={17}/> No active location points are available for your permitted scope.</div>}<button className="heatmap-toggle" onClick={()=>setHeatmapVisible(v=>!v)}><Flame size={14}/>{heatmapVisible?"Hide activity heatmap":"Show activity heatmap"}</button>
+ </div><aside className="live-employee-list"><div className="live-list-head"><strong>Field team</strong><span>{valid.length} locations</span></div>{peopleQuery.isLoading?<div className="platform-loading">Loading team…</div>:valid.length===0?<div className="platform-loading">No visible team locations.</div>:valid.map(person=><div className="live-person" key={person.id}><div className="live-person-avatar">{person.employeeName.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div><div><strong>{person.employeeName}</strong><span>{person.branchName??"Branch not supplied"}</span><small>{new Date(person.lastUpdatedAt).toLocaleTimeString()}</small></div><i className={/active|on.?duty/i.test(person.status)?"live-green":"live-amber"}/></div>)}</aside></div>
+ <div className="live-map-privacy"><ShieldCheck size={14}/> The map shows only location events authorized by the employee's disclosed schedule. Out-of-window tracking is not supported.</div></section>;
 }
