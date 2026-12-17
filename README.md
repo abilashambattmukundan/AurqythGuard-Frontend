@@ -23,7 +23,7 @@ See [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for the connected route invento
 
 ## Authentication providers
 
-- Company Owner, Company Admin, HR Admin and FieldGuard Super Admin sign in through Microsoft Entra ID (MSAL). Configure `VITE_ENTRA_TENANT_ID` and `VITE_ENTRA_CLIENT_ID`.
+- Company Owner, Company Admin, HR Admin and FieldGuard Super Admin sign in through Microsoft Entra ID (MSAL). Configure `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_CLIENT_ID` and the exposed API `VITE_ENTRA_API_SCOPE`.
 - Field Manager, Regional Manager, Finance Manager, Auditor, Field Employee and Customer use tenant-code/email/password authentication.
 - The frontend never decides a user's permissions. The backend validates the provider token, resolves the internal identity and enforces tenant-scoped permissions.
 - See the backend `docs/ENTRA_AUTHENTICATION.md` runbook for administrator identity provisioning.
