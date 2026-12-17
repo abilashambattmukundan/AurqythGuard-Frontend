@@ -1,5 +1,3 @@
-import { api } from "../../lib/api";
-
 export interface NotificationItem {
   id:string;
   title:string;
@@ -8,9 +6,9 @@ export interface NotificationItem {
   severity:"info"|"warning"|"success"|"critical";
   read:boolean;
 }
-export async function getNotifications():Promise<NotificationItem[]>{
- const response=await api.get("/notifications",{params:{limit:5,sort:"createdAt:desc"}});
- const payload=response.data as {items?:NotificationItem[];data?:NotificationItem[]}|NotificationItem[];
- if(Array.isArray(payload))return payload;
- return payload.items??payload.data??[];
+
+// The current backend does not expose a user notification feed. Do not issue
+// requests to a non-existent route or replace live data with fabricated items.
+export async function getNotifications():Promise<NotificationItem[]> {
+  return [];
 }

@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { api } from "./api";
+import { api, clearAccessToken } from "./api";
 
 export const sessionSchema = z.object({
   id: z.string(),
-  displayName: z.string(),
+  displayName: z.string().min(1),
   email: z.string().email(),
   role: z.enum([
-    "Company Owner","Company Admin","HR Admin","Field Manager","Regional Manager",
-    "Finance Manager","Auditor","Field Employee","FieldGuard Super Admin","Customer",
+    "Company Owner", "Company Admin", "HR Admin", "Field Manager", "Regional Manager",
+    "Finance Manager", "Auditor", "Field Employee", "FieldGuard Super Admin", "Customer",
   ]),
-  tenantId: z.string().optional(),
-  branchName: z.string().optional(),
-  permissions: z.array(z.string()),
+  tenantId: z.string().optional().nullable().transform((value) => value ?? undefined),
+  branchName: z.string().optional().nullable().transform((value) => value ?? undefined),
+  permissions: z.array(z.string()).default([]),
 });
 
 export type ValidatedSession = z.infer<typeof sessionSchema>;
@@ -22,5 +22,9 @@ export async function getCurrentSession(): Promise<ValidatedSession> {
 }
 
 export async function signOut(): Promise<void> {
-  await api.post("/identity/logout");
+  try {
+    await api.post("/identity/logout", {});
+  } finally {
+    clearAccessToken();
+  }
 }

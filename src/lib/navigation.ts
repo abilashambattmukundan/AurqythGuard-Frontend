@@ -21,6 +21,12 @@ export const roleFallbackModules: Partial<Record<UserRole, string[]>> = {
 
 export async function getNavigation(): Promise<NavigationResponse> {
   const { api } = await import("./api");
-  const response = await api.get<NavigationResponse>("/identity/me/navigation");
-  return response.data;
+  try {
+    const response = await api.get<NavigationResponse>("/identity/me/navigation");
+    return response.data;
+  } catch {
+    // The current backend authorizes operations through permission claims and
+    // does not publish a navigation catalogue yet. App.tsx uses role fallbacks.
+    return { items: [], version: "local-role-fallback" };
+  }
 }
