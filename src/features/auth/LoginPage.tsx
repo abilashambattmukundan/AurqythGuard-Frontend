@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck, Sparkles } from "lucide-react";
 import { api, clearAccessToken, setAccessToken } from "../../lib/api";
+import { signInWithEntra } from "../../lib/entra";
 import { getCurrentSession, type ValidatedSession } from "../../lib/session";
 
 export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSession)=>void}) {
@@ -11,6 +12,7 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
   const [mfaCode,setMfaCode]=useState("");
   const [showPassword,setShowPassword]=useState(false);
   const [loading,setLoading]=useState(false);
+  const [entraLoading,setEntraLoading]=useState(false);
   const [error,setError]=useState("");
   const submit=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setError("");setLoading(true);
@@ -29,6 +31,21 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
       setError("Sign-in could not be completed. Verify your tenant code, email, password and authenticator code.");
     }finally{setLoading(false);}
   };
+  const adminSignIn=async()=>{
+    setError("");setEntraLoading(true);clearAccessToken();
+    try{
+      const idToken=await signInWithEntra();
+      const response=await api.post("/identity/entra",{}, {headers:{Authorization:`Bearer ${idToken}`}});
+      const token=response.data?.accessToken;
+      if(typeof token!=="string"||!token)throw new Error("The API did not return an application access token.");
+      setAccessToken(token);
+      const session=await getCurrentSession();
+      onSuccess(session);
+    }catch{
+      clearAccessToken();
+      setError("Administrator sign-in could not be completed. Verify your Microsoft account and administrator directory access.");
+    }finally{setEntraLoading(false);}
+  };
   return <main className="auth-screen">
     <div className="auth-orbit auth-orbit-a"/><div className="auth-orbit auth-orbit-b"/>
     <div className="auth-brand"><div className="brand-mark"><ShieldCheck size={21}/></div><div><strong>AURQYTH<span>GUARD</span></strong><small>FIELD INTELLIGENCE</small></div></div>
@@ -38,7 +55,9 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
         <div className="auth-feature"><div><Fingerprint size={17}/></div><span><strong>Privacy by design</strong><small>Work-mode controls respect authorized schedules.</small></span></div>
       </section>
       <section className="auth-card">
-        <div className="auth-card-head"><span>WELCOME BACK</span><h2>Sign in to your workspace</h2><p>Use the tenant code and account provided by your organisation.</p></div>
+        <div className="auth-card-head"><span>WELCOME BACK</span><h2>Sign in to your workspace</h2><p>Employees and customers use their organisation-issued credentials.</p></div>
+        <button type="button" className="auth-submit" onClick={adminSignIn} disabled={entraLoading} style={{marginBottom:18,justifyContent:"center"}}>{entraLoading?"Connecting to Microsoft…":"Administrator sign in with Microsoft"} <ShieldCheck size={16}/></button>
+        <div className="auth-card-head"><span>EMPLOYEE & CUSTOMER ACCESS</span><h2>Organisation account</h2></div>
         <form onSubmit={submit}>
           <label htmlFor="auth-tenant">Tenant code</label><input id="auth-tenant" autoComplete="organization" required value={tenantCode} onChange={e=>setTenantCode(e.target.value.toUpperCase())} placeholder="COMPANY"/>
           <label htmlFor="auth-email">Work email</label><input id="auth-email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/>
