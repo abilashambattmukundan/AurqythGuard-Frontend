@@ -1,5 +1,3 @@
-import { api } from "../../lib/api";
-
 export interface NotificationItem {
   id:string;
   title:string;
