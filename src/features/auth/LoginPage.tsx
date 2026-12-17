@@ -4,7 +4,7 @@ import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck, Sparkles } from "luc
 import { api, clearAccessToken, setAccessToken } from "../../lib/api";
 import { getCurrentSession, type ValidatedSession } from "../../lib/session";
 
-export default function LoginPage({onSuccess,onRegister}:{onSuccess:(session:ValidatedSession)=>void;onRegister?:()=>void}) {
+export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSession)=>void}) {
   const [tenantCode,setTenantCode]=useState("");
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
@@ -47,7 +47,7 @@ export default function LoginPage({onSuccess,onRegister}:{onSuccess:(session:Val
           {error&&<div className="auth-error" role="alert">{error}</div>}
           <button className="auth-submit" disabled={loading}>{loading?"Signing in…":"Sign in securely"} <ArrowRight size={16}/></button>
         </form>
-        <div className="auth-secure"><ShieldCheck size={14}/> Protected sign-in · Your organisation controls access</div>{onRegister&&<button type="button" className="auth-register" onClick={onRegister}>Register your company</button>}
+        <div className="auth-secure"><ShieldCheck size={14}/> Protected sign-in · Your organisation controls access</div>
       </section>
     </div>
     <footer className="auth-footer"><span>© 2026 AurqythGuard</span><span>Secure field operations platform</span></footer>
