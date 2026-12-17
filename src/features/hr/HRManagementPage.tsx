@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarCheck, CheckCircle2, Clock3, FileSignature, FileText, Mail, MapPin, RefreshCw, ShieldCheck, Ticket, Wallet, Users, Download, Upload, AlertTriangle, BarChart3 } from "lucide-react";
+import { Building2, CalendarCheck, CheckCircle2, Clock3, FileSignature, FileText, Mail, MapPin, RefreshCw, ShieldCheck, Ticket, Wallet, Users, Download, Upload, BarChart3 } from "lucide-react";
 import { api } from "../../lib/api";
 
 type Row=Record<string,unknown>;
@@ -17,7 +17,7 @@ export default function HRManagementPage({initialTab="office"}:{initialTab?:Tab}
  const [invite,setInvite]=useState({fullName:"",email:"",employeeCode:"",departmentId:"",designation:"",branchId:"",joiningDate:"",role:"Field Employee"});
  const [ticket,setTicket]=useState({subject:"",category:"HR",priority:"normal",description:""});
  const [docForm,setDocForm]=useState({employeeId:"",documentType:"appointment-letter",effectiveDate:"",notes:""});
- const [month,setMonth]=useState(new Date().toISOString().slice(0,7));const [approvalReason,setApprovalReason]=useState("");
+ const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
  const [letterhead,setLetterhead]=useState<File|null>(null);const [signature,setSignature]=useState<File|null>(null);
  const client=useQueryClient();
  const officeQuery=useQuery({queryKey:["hr-office-location"],queryFn:async()=>{const r=await api.get("/hr/office-location");return r.data as Row;}});
@@ -32,7 +32,7 @@ export default function HRManagementPage({initialTab="office"}:{initialTab?:Tab}
  const approveMutation=useMutation({mutationFn:async(input:{id:string;decision:"approve"|"reject";reason:string})=>api.post("/hr/requests/"+encodeURIComponent(input.id)+"/"+input.decision,{reason:input.reason}),onSuccess:()=>client.invalidateQueries({queryKey:["hr-requests"]})});
  const taxMutation=useMutation({mutationFn:async()=>api.put("/hr/payroll/tax-config",{...tax,pfEmployeeRate:Number(tax.pfEmployeeRate),pfEmployerRate:Number(tax.pfEmployerRate),esiEmployeeRate:Number(tax.esiEmployeeRate),esiEmployerRate:Number(tax.esiEmployerRate),professionalTaxMonthly:Number(tax.professionalTaxMonthly),professionalTaxSlabs:JSON.parse(tax.professionalTaxSlabsJson||"[]"),tdsSlabs:JSON.parse(tax.tdsSlabsJson||"[]")}),onSuccess:()=>client.invalidateQueries({queryKey:["hr-tax-config"]})});
  const inviteMutation=useMutation({mutationFn:async()=>api.post("/hr/employees/invitations",invite),onSuccess:async()=>{setInvite({fullName:"",email:"",employeeCode:"",departmentId:"",designation:"",branchId:"",joiningDate:"",role:"Field Employee"});await client.invalidateQueries({queryKey:["hr-onboarding"]});}});
- const uploadMutation=useMutation({mutationFn:async(input:{kind:"letterhead"|"signature";file:File})=>{const body=new FormData();body.append("file",input.file);return api.post("/hr/company/"+input.kind,body,{headers:{"Content-Type":"multipart/form-data"}});}});
+ const uploadMutation=useMutation({mutationFn:async(input:{kind:"letterhead"|"signature";file:File})=>{const body=new FormData();body.append("file",input.file);return api.post("/hr/company/"+input.kind,body);}});
  const createDocMutation=useMutation({mutationFn:async()=>{const created=await api.post("/hr/documents",{employeeId:docForm.employeeId,documentType:docForm.documentType,effectiveDate:docForm.effectiveDate,notes:docForm.notes});const data=created.data as Row;const id=data.id??data.documentId;if(id){const action=docForm.documentType==="experience-letter"?"email":"send-for-signature";await api.post("/hr/documents/"+encodeURIComponent(String(id))+"/"+action);}return created;},onSuccess:async()=>{setDocForm({employeeId:"",documentType:"appointment-letter",effectiveDate:"",notes:""});await client.invalidateQueries({queryKey:["hr-onboarding"]});}});
  const sendDocMutation=useMutation({mutationFn:async(input:{id:string;kind:string})=>api.post("/hr/documents/"+encodeURIComponent(input.id)+"/send-for-signature",{documentType:input.kind}),onSuccess:()=>client.invalidateQueries({queryKey:["hr-onboarding"]})});
  const payslipMutation=useMutation({mutationFn:async(input:{id:string;action:"download"|"email"})=>input.action==="email"?api.post("/hr/payroll/payslips/"+encodeURIComponent(input.id)+"/email"):api.get("/hr/payroll/payslips/"+encodeURIComponent(input.id)+"/download",{responseType:"blob"}),onSuccess:(response,variables)=>{if(variables.action==="download"){const url=URL.createObjectURL(response.data);const a=document.createElement("a");a.href=url;a.download="payslip-"+variables.id+".pdf";a.click();URL.revokeObjectURL(url);}}});
