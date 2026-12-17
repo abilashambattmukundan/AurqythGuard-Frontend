@@ -21,6 +21,8 @@ This document records the API surface expected by the web client. All endpoints 
 
 The client uses cookie credentials and XSRF protection. It does not persist access tokens in local storage.
 
+Geofence alert policy updates must be evaluated by the backend event processor against validated territory boundary events. When the configured count is reached within the rolling window, notify only authorized tenant/region managers and persist an auditable alert event. The heatmap endpoint must return aggregated, privacy-scoped coordinates and density counts, not unrestricted raw location history.
+
 ## Company workspace
 
 | Method | Endpoint | Purpose |
@@ -61,15 +63,25 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET/PUT | `/geofences/alert-policy` | Configure automated breach count and rolling alert window |
 | GET | `/locations/heatmap` | Aggregated live check-in density and breach hotspots; authorized scope only |
 | GET/PUT | `/hr/office-location` | Configure office coordinates, attendance radius and office check-in policy |
+| GET | `/hr/office-location/employee` | Return the employee's assigned office geofence and attendance rules |
+| GET | `/attendance/me` | Return the authenticated employee's attendance state |
+| POST | `/attendance/check-in` | Submit a fresh GPS check-in for server-side geofence validation |
+| POST | `/attendance/check-out` | Submit a GPS check-out event |
 | GET | `/hr/requests?type=leave\|permission\|resignation\|claim` | HR approval queues, including proof metadata for claims |
 | POST | `/hr/requests/{id}/approve` | Approve a leave, permission, resignation or claim request |
 | POST | `/hr/requests/{id}/reject` | Reject a request with a recorded reason |
+| GET | `/hr/requests/me?type=...` | Employee request history |
+| POST | `/hr/requests/me` | Submit leave, permission, resignation or expense claim; claim requests require proof attachment |
 | GET | `/hr/payroll/summary` | Payroll summary and run status |
 | GET/PUT | `/hr/payroll/tax-config` | PF, ESI, professional-tax slabs and TDS configuration |
 | GET | `/hr/payroll/payslips` | Employee payslip list |
 | GET | `/hr/payroll/payslips/{id}/download` | Download generated payslip PDF |
 | POST | `/hr/payroll/payslips/{id}/email` | Email payslip using configured server-side Gmail SMTP |
 | POST | `/hr/employees/invitations` | Create employee onboarding and send a secure account activation invitation |
+| GET | `/hr/payroll/payslips/me` | Return payslips for the authenticated employee |
+| GET | `/hr/documents/me` | Return employee documents awaiting review or signature |
+| POST | `/hr/documents/{id}/sign` | Record employee consent and signature event with audit metadata |
+| GET/POST | `/support/tickets/me` | Employee helpdesk ticket list and creation |
 | GET | `/hr/onboarding` | Onboarding progress and employee document status |
 | POST | `/hr/company/letterhead` | Upload approved company letterhead asset |
 | POST | `/hr/company/signature` | Save authorized company signature asset |
@@ -113,7 +125,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 
 ## HR email delivery configuration
 
-Gmail SMTP must be configured only on the backend using deployment secrets (for example `smtp.gmail.com`, port `587`, TLS, a dedicated sender account and a Google App Password). Never expose SMTP credentials or app passwords in frontend environment variables or browser requests. The invitation flow sends a one-time activation link and requires password setup at first sign-in; do not email permanent plaintext passwords.
+Gmail SMTP must be configured only on the backend using deployment secrets (for example `smtp.gmail.com`, port `587`, TLS, a dedicated sender account and a Google App Password). Never expose SMTP credentials or app passwords in frontend environment variables or browser requests. The invitation flow sends a one-time activation link and requires password setup at first sign-in; do not email permanent plaintext passwords. Company letterhead/signature upload, document issuance, employee signatures and payslip delivery must be permission checked, tenant scoped and audit logged.
 
 ## Customer verification portal
 
