@@ -11,7 +11,7 @@ function parseRows<T>(value:unknown):T[]{if(Array.isArray(value))return value as
 export default function LiveOperationsPage(){
  const client=useQueryClient();const [threshold,setThreshold]=useState(3);const [windowMinutes,setWindowMinutes]=useState(15);const [heatmapVisible,setHeatmapVisible]=useState(true);
  const peopleQuery=useQuery({queryKey:["live-operations-map"],queryFn:async()=>{const r=await api.get("/locations/live");return parseRows<LiveEmployee>(r.data);},refetchInterval:30_000});
- const heatQuery=useQuery({queryKey:["locations-heatmap"],queryFn:async()=>{const r=await api.get("/locations/heatmap",{params:{windowMinutes:60}});return parseRows<HeatPoint>(r.data);},refetchInterval:60_000});
+ const heatQuery=useQuery({queryKey:["locations-heatmap",windowMinutes],queryFn:async()=>{const r=await api.get("/locations/heatmap",{params:{windowMinutes}});return parseRows<HeatPoint>(r.data);},refetchInterval:60_000});
  const policyQuery=useQuery({queryKey:["geofence-alert-policy"],queryFn:async()=>{const r=await api.get("/geofences/alert-policy");return r.data as {breachThreshold?:number;windowMinutes?:number};}});
  useEffect(()=>{if(policyQuery.data){setThreshold(policyQuery.data.breachThreshold??3);setWindowMinutes(policyQuery.data.windowMinutes??15);}},[policyQuery.data]);
  const policy=useMutation({mutationFn:async()=>api.put("/geofences/alert-policy",{breachThreshold:threshold,windowMinutes}),onSuccess:()=>client.invalidateQueries({queryKey:["geofence-alert-policy"]})});
