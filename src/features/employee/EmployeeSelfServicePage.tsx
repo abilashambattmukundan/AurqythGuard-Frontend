@@ -7,7 +7,6 @@ type Tab="attendance"|"requests"|"payslips"|"documents"|"tickets";
 type Row=Record<string,unknown>;
 function rowsOf(data:unknown):Row[]{if(Array.isArray(data))return data as Row[];if(data&&typeof data==="object"){const d=data as {items?:unknown;data?:unknown};if(Array.isArray(d.items))return d.items as Row[];if(Array.isArray(d.data))return d.data as Row[];}return [];}
 function val(row:Row,...keys:string[]){for(const k of keys)if(row[k]!==undefined&&row[k]!==null&&row[k]!=="")return String(row[k]);return "—";}
-function distanceMeters(a:number,b:number,c:number,d:number){const rad=(n:number)=>n*Math.PI/180;const x=rad(c-a),y=rad(d-b);const h=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}
 export default function EmployeeSelfServicePage({initialTab="attendance",initialRequestType="leave"}:{initialTab?:Tab;initialRequestType?:string}){
  const [tab,setTab]=useState<Tab>(initialTab);const [requestType,setRequestType]=useState(initialRequestType);const [request,setRequest]=useState({fromDate:"",toDate:"",startTime:"",endTime:"",reason:"",amount:""});const [proof,setProof]=useState<File|null>(null);const [signerName,setSignerName]=useState("");const [signatureConsent,setSignatureConsent]=useState(false);const [ticket,setTicket]=useState({subject:"",category:"HR",description:""});const [geoError,setGeoError]=useState("");const client=useQueryClient();
  useEffect(()=>{setTab(initialTab);setRequestType(initialRequestType);},[initialTab,initialRequestType]);
