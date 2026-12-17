@@ -19,7 +19,7 @@ export const api = axios.create({
   baseURL,
   timeout: 20_000,
   withCredentials: true,
-  headers: { "Content-Type": "application/json" },
+  headers: { "Content-Type": "application/json", "X-Client-Type": "web" },
 });
 
 api.interceptors.request.use((config) => {
@@ -32,7 +32,7 @@ async function refreshAccessToken(): Promise<string> {
     refreshInFlight = axios.post(`${baseURL}/identity/refresh`, {}, {
       withCredentials: true,
       timeout: 20_000,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Client-Type": "web" },
     }).then((response) => {
       const token = response.data?.accessToken;
       if (typeof token !== "string" || !token) throw new Error("Refresh response did not include an access token.");
