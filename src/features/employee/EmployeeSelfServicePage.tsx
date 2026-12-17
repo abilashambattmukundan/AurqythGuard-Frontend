@@ -20,7 +20,8 @@ export default function EmployeeSelfServicePage({initialTab="attendance",initial
  const attendanceRows=attendanceQuery.data??[];
  const latestCheckIn=[...attendanceRows].reverse().find(row=>String(row.eventType).toLowerCase()==="checkin");
  const latestCheckOut=[...attendanceRows].reverse().find(row=>String(row.eventType).toLowerCase()==="checkout");
- const attendance={checkInAt:latestCheckIn?.occurredAt,checkOutAt:latestCheckOut?.occurredAt,status:latestCheckIn?.status??"No check-in recorded"};
+ const checkOutAfterLatestCheckIn=Boolean(latestCheckIn&&latestCheckOut&&Date.parse(String(latestCheckOut.occurredAt))>=Date.parse(String(latestCheckIn.occurredAt)));
+ const attendance={checkInAt:latestCheckIn?.occurredAt,checkOutAt:checkOutAfterLatestCheckIn?latestCheckOut?.occurredAt:undefined,status:latestCheckIn?.status??"No check-in recorded"};
  const submitRequest=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();requestMutation.mutate();};
  const checkLocation=(action:"check-in"|"check-out")=>{setGeoError("");attendanceMutation.mutate(action==="check-in"?"CheckIn":"CheckOut");};
  const tabItems:[Tab,string,typeof Clock3][]=[["attendance","My attendance",Clock3],["requests","My requests",CalendarCheck],["payslips","My payroll",Wallet],["documents","My documents",FileSignature],["tickets","Helpdesk",Ticket]];
