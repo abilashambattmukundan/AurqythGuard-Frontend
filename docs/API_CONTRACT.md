@@ -125,7 +125,7 @@ Geofence alert policy updates must be evaluated by the backend event processor a
 
 ## HR email delivery configuration
 
-Gmail SMTP must be configured only on the backend using deployment secrets (for example `smtp.gmail.com`, port `587`, TLS, a dedicated sender account and a Google App Password). Never expose SMTP credentials or app passwords in frontend environment variables or browser requests. The invitation flow sends a one-time activation link and requires password setup at first sign-in; do not email permanent plaintext passwords. Company letterhead/signature upload, document issuance, employee signatures and payslip delivery must be permission checked, tenant scoped and audit logged.
+Gmail SMTP must be configured only on the backend using deployment secrets: `GMAIL_SMTP_HOST=smtp.gmail.com`, `GMAIL_SMTP_PORT=587`, `GMAIL_SMTP_USERNAME`, `GMAIL_SMTP_APP_PASSWORD` (Google App Password with 2-Step Verification enabled), and `GMAIL_SMTP_FROM`. Use TLS and a dedicated sender account. Never expose SMTP credentials or app passwords in frontend environment variables or browser requests. The invitation flow sends a one-time activation link and requires password setup at first sign-in; do not email permanent plaintext passwords. Company letterhead/signature upload, document issuance, employee signatures and payslip delivery must be permission checked, tenant scoped and audit logged.
 
 ## Customer verification portal
 
