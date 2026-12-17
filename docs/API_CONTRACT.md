@@ -57,7 +57,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | POST | `/devices/{id}/revoke` | Revoke a compromised or lost device without deleting history |
 | GET | `/identity/sessions` | Authentication session history |
 | GET | `/attendance/leave` | Leave and break management |
-| GET/POST | `/geofences` | Geofence management |
+| GET/POST | `/geofences` | Geofence management |\n| GET/PUT | `/geofences/alert-policy` | Configure automated breach count and rolling alert window |\n| GET | `/locations/heatmap` | Aggregated live check-in density and breach hotspots; authorized scope only |\n| GET/PUT | `/hr/office-location` | Configure office coordinates, attendance radius and office check-in policy |\n| GET | `/hr/requests?type=leave\|permission\|resignation\|claim` | HR approval queues, including proof metadata for claims |\n| POST | `/hr/requests/{id}/approve` | Approve a leave, permission, resignation or claim request |\n| POST | `/hr/requests/{id}/reject` | Reject a request with a recorded reason |\n| GET | `/hr/payroll/summary` | Payroll summary and run status |\n| GET/PUT | `/hr/payroll/tax-config` | PF, ESI, professional-tax slabs and TDS configuration |\n| GET | `/hr/payroll/payslips` | Employee payslip list |\n| GET | `/hr/payroll/payslips/{id}/download` | Download generated payslip PDF |\n| POST | `/hr/payroll/payslips/{id}/email` | Email payslip using configured server-side Gmail SMTP |\n| POST | `/hr/employees/invitations` | Create employee onboarding and send a secure account activation invitation |\n| GET | `/hr/onboarding` | Onboarding progress and employee document status |\n| POST | `/hr/company/letterhead` | Upload approved company letterhead asset |\n| POST | `/hr/company/signature` | Save authorized company signature asset |\n| POST | `/hr/documents` | Generate appointment, resignation-acceptance or experience letter |\n| POST | `/hr/documents/{id}/send-for-signature` | Send employee document signing invitation |\n| POST | `/hr/documents/{id}/email` | Email finalized experience letter PDF |\n| GET | `/hr/analytics/performance` | Employee performance indicators and contextual analytics |\n| GET/POST | `/support/tickets` | Employee and HR helpdesk ticket management |\n| GET | `/territories/compliance/monthly-export?month=YYYY-MM` | Regional-manager monthly territory compliance export |
 | GET | `/locations/activity` | Field activity timeline |
 | GET | `/customers/qr-codes` | Customer QR code management |
 | GET | `/verification/challenges` | Dynamic QR and OTP challenges |
@@ -90,7 +90,7 @@ The client uses cookie credentials and XSRF protection. It does not persist acce
 | GET | `/support/tickets` | Tenant support history |
 | GET | `/privacy` | Privacy requests, disclosures and retention settings |
 
-## Customer verification portal
+## HR email delivery configuration\n\nGmail SMTP must be configured only on the backend using deployment secrets (for example `smtp.gmail.com`, port `587`, TLS, a dedicated sender account and a Google App Password). Never expose SMTP credentials or app passwords in frontend environment variables or browser requests. The invitation flow sends a one-time activation link and requires password setup at first sign-in; do not email permanent plaintext passwords.\n\n## Customer verification portal
 
 | Method | Endpoint | Purpose |
 |---|---|---|
