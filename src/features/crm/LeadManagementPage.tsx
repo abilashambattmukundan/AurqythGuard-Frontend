@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, CalendarClock, RefreshCw } from "lucide-react";
 import { api } from "../../lib/api";
-type Lead={id:string;companyName:string;contactName:string;email?:string|null;phone?:string|null;source:string;notes:string;status:string;assignedEmployeeId:string;employeeName?:string;branchName?:string};
+type Lead={id:string;branchId:string;companyName:string;contactName:string;email?:string|null;phone?:string|null;source:string;notes:string;status:string;assignedEmployeeId:string;employeeName?:string;branchName?:string};
 type FollowUp={id:string;employeeId:string;scheduledAt:string;notes:string;outcome?:string|null};
 type LeadForm={branchId:string;assignedEmployeeId:string;companyName:string;contactName:string;email:string;phone:string;source:string;notes:string};
 const emptyLead:LeadForm={branchId:"",assignedEmployeeId:"",companyName:"",contactName:"",email:"",phone:"",source:"Referral",notes:""};
@@ -12,7 +12,7 @@ export default function LeadManagementPage(){
  const leadsQuery=useQuery({queryKey:["crm-leads"],queryFn:async()=>{const r=await api.get("/leads");return items<Lead>(r.data);}});
  const followUpsQuery=useQuery({queryKey:["crm-lead-followups",selected?.id],enabled:Boolean(selected?.id),queryFn:async()=>{const r=await api.get("/leads/"+selected!.id+"/follow-ups");return items<FollowUp>(r.data);}});
  const createLead=useMutation({mutationFn:async()=>api.post("/leads",{...form,email:form.email||null,phone:form.phone||null}),onSuccess:async()=>{setForm(emptyLead);await client.invalidateQueries({queryKey:["crm-leads"]});}});
- const changeStatus=useMutation({mutationFn:async({id,status}:{id:string;status:string})=>api.patch("/leads/"+id+"/status",{status}),onSuccess:async()=>{await client.invalidateQueries({queryKey:["crm-leads"]});if(selected){const refreshed=(leadsQuery.data??[]).find(x=>x.id===selected.id);if(refreshed)setSelected({...refreshed,status:changeStatus.variables?.status??refreshed.status});}}});
+ const changeStatus=useMutation({mutationFn:async({id,status}:{id:string;status:string})=>api.patch("/leads/"+id+"/status",{status}),onSuccess:async()=>{await client.invalidateQueries({queryKey:["crm-leads"]});}});
  const createFollowUp=useMutation({mutationFn:async()=>api.post("/leads/"+selected!.id+"/follow-ups",{employeeId:selected!.assignedEmployeeId,scheduledAt:new Date(followUp.scheduledAt).toISOString(),notes:followUp.notes}),onSuccess:async()=>{setFollowUp({scheduledAt:"",notes:""});await client.invalidateQueries({queryKey:["crm-lead-followups",selected?.id]});}});
  return <section className="module-workspace"><div className="module-heading"><div><div className="module-kicker"><BriefcaseBusiness size={13}/> CUSTOMER RELATIONSHIP MANAGEMENT</div><h1>Leads & follow-ups<span>.</span></h1><p>Capture prospects, assign ownership, track pipeline status and schedule follow-ups.</p></div><button className="module-refresh" onClick={()=>leadsQuery.refetch()} disabled={leadsQuery.isFetching}><RefreshCw size={14}/> Refresh</button></div>
  <div className="module-empty" style={{textAlign:"left"}}><h2>Create lead</h2><form onSubmit={e=>{e.preventDefault();createLead.mutate();}}><div className="module-form-grid">
