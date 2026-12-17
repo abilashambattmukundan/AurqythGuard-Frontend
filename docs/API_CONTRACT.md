@@ -19,7 +19,7 @@ The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/
 | POST | `/identity/invitations/accept` | Accept a one-time employee invitation |
 | POST | `/identity/bootstrap-owner` | Provision the first tenant owner (bootstrap key required) |
 
-The access token is held in memory only and attached as a bearer token. The refresh token is issued only as an HttpOnly cookie scoped to `/api/v1/identity`; it is never exposed to JavaScript or stored in localStorage. The browser sends credentials for refresh/logout. For cross-origin HTTPS deployments, configure the exact frontend origin in `Cors:AllowedOrigins`; the backend sets `SameSite=None; Secure` cookies on HTTPS. Local HTTP development uses a same-site Lax cookie.
+The access token is held in memory only and attached as a bearer token. The web client identifies itself with `X-Client-Type: web`; its refresh token is issued only as an HttpOnly cookie scoped to `/api/v1/identity`, never exposed to JavaScript or stored in localStorage. Native clients retain the backend's existing JSON refresh-token contract; this integration does not modify their repository. The browser sends credentials for refresh/logout. For cross-origin HTTPS deployments, configure the exact frontend origin in `Cors:AllowedOrigins`; the backend sets `SameSite=None; Secure` cookies on HTTPS. Local HTTP development uses a same-site Lax cookie.
 
 MFA is a single login request with optional `mfaCode`; the backend does not use the old two-step `/identity/mfa/verify` challenge route.
 
