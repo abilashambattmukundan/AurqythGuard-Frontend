@@ -129,7 +129,6 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
-  const [collapsedGroups,setCollapsedGroups]=useState<string[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalSearch,setGlobalSearch] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -322,7 +321,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             </article>
             <article className="glass-panel attention-card">
               <div className="section-head"><div><div className="section-kicker">PRIORITY QUEUE</div><h2>Needs attention</h2><p>Items that may need your review</p></div><span className="attention-count">{attention?.count ?? "—"}</span></div>
-              {attention?.items.length ? attention.items.map((item,index)=>{const Icon=item.kind==="risk"?ShieldCheck:item.kind==="attendance"?Clock3:Wallet;return <div className="attention-item" key={item.title}><div className={`attention-icon ${item.kind==="risk"?"attention-red":item.kind==="attendance"?"attention-amber":"attention-violet"}`}><Icon size={17}/></div><div><strong>{item.title}</strong><span>{item.description}</span></div><ChevronRight size={16}/></div>;}) : <div className="attention-empty">No priority items are currently available.</div>}
+              {attention?.items.length ? attention.items.map((item)=>{const Icon=item.kind==="risk"?ShieldCheck:item.kind==="attendance"?Clock3:Wallet;return <div className="attention-item" key={item.title}><div className={`attention-icon ${item.kind==="risk"?"attention-red":item.kind==="attendance"?"attention-amber":"attention-violet"}`}><Icon size={17}/></div><div><strong>{item.title}</strong><span>{item.description}</span></div><ChevronRight size={16}/></div>;}) : <div className="attention-empty">No priority items are currently available.</div>}
               <button className="attention-button" onClick={() => setActive("Risk & investigations")}>Open review centre <ArrowUpRight size={15}/></button>
             </article>
           </section>
