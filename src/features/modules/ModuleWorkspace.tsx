@@ -36,12 +36,12 @@ export default function ModuleWorkspace({moduleName,initialSearch=""}:{moduleNam
   const queryClient=useQueryClient();
   const query=useQuery({
     queryKey:["module-data",definition?.endpoint,search],
-    queryFn:async()=>{if(!definition) return [];const response=await api.get(definition.endpoint,{params:search?{search}:undefined});return normalizeRows(response.data);},
-    enabled:Boolean(definition),
+    queryFn:async()=>{if(!definition?.endpoint) return [];const response=await api.get(definition.endpoint,{params:search?{search}:undefined});return normalizeRows(response.data);},
+    enabled:Boolean(definition?.endpoint),
   });
   const saveMutation=useMutation({
     mutationFn:async(payload:SavePayload)=>{
-      if(!definition)throw new Error("Module is not configured");
+      if(!definition?.endpoint)throw new Error("This module is not implemented by the connected backend.");
       const id=payload.recordId;
       return id?api.put(`${definition.endpoint}/${encodeURIComponent(id)}`,payload.values):api.post(definition.endpoint,payload.values);
     },
@@ -52,6 +52,7 @@ export default function ModuleWorkspace({moduleName,initialSearch=""}:{moduleNam
   const openEdit=(row:RecordItem)=>{setEditing(row);setFormValues(Object.fromEntries((definition?.fields??[]).map(field=>[field.name,displayValue(row[field.name])==="—"?"":String(row[field.name]??"")])));saveMutation.reset();setFormOpen(true);};
   const submit=(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();const rawId=editing?.id??editing?.employeeId??editing?.taskId;saveMutation.mutate({values:formValues,recordId:rawId===undefined?undefined:String(rawId)});};
   if(!definition)return <section className="module-workspace"><div className="module-empty"><AlertCircle size={22}/><h2>Module not configured</h2><p>This page is not part of the current navigation configuration.</p></div></section>;
+  if(!definition.endpoint)return <section className="module-workspace"><div className="module-empty"><AlertCircle size={22}/><h2>Backend workflow not available</h2><p>{definition.title} is part of the product navigation, but its API is not implemented in the connected backend yet. No mock data or failing network request is shown.</p></div></section>;
   return <section className="module-workspace">
     <div className="module-heading"><div><div className="module-kicker"><ShieldCheck size={13}/> PERMISSION-SCOPED WORKSPACE</div><h1>{definition.title}<span>.</span></h1><p>{definition.description}</p></div><div className="module-heading-actions">{definition.allowCreate&&<button className="module-create" onClick={openCreate}><Plus size={14}/> New record</button>}<button className="module-refresh" onClick={()=>query.refetch()} disabled={query.isFetching}><RefreshCw size={14} className={query.isFetching?"spin":""}/> Refresh data</button></div></div>
     <div className="module-toolbar"><div className="module-search"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={definition.searchPlaceholder}/></div><span><Database size={13}/> Live API connection</span></div>
