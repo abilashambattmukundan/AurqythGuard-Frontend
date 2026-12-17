@@ -39,7 +39,7 @@ MFA is a single login request with optional `mfaCode`; the backend does not use 
 | GET | `/attendance/corrections/me` | Employee correction history |
 | POST | `/attendance/corrections` | Submit an attendance correction |
 | POST | `/attendance/corrections/{id}/review` | Approve/reject a correction with note |
-| GET/POST | `/schedules` | List and create weekly employee schedules |
+| GET/POST | `/schedules` | List and create weekly employee schedules |\n| GET/POST | `/schedule-exceptions` | List and create tenant-scoped day-off, shift-override and unavailability exceptions; requires `schedule.manage` |
 | GET | `/employees/{employeeId}/schedules` | List one employee's schedules |
 | POST | `/branches/geofences` | Create a branch geofence |
 | GET | `/geofences` | List tenant geofences |
@@ -80,7 +80,7 @@ Collections return arrays or `{ items: [...] }`. The dashboard intentionally sco
 
 ## Current backend gaps (not callable by this web client)
 
-The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: schedule exception and work-mode policy management; employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM leads/campaigns; investigation/fraud case management; platform super-admin billing and tenant catalogue; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
+The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: work-mode policy management; employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM leads/campaigns; investigation/fraud case management; platform super-admin billing and tenant catalogue; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
 
 The UI now avoids issuing requests to these absent endpoints and labels unavailable workflows instead of fabricating results. The notification preview is intentionally empty until a user-scoped notification feed is implemented.
 
