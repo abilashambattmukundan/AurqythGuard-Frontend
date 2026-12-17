@@ -28,12 +28,6 @@ import { getNavigation, roleFallbackModules } from "./lib/navigation";
 import LoginPage from "./features/auth/LoginPage";
 import { getCurrentSession, signOut, type ValidatedSession } from "./lib/session";
 
-const roles: UserRole[] = [
-  "Company Owner", "Company Admin", "HR Admin", "Field Manager",
-  "Regional Manager", "Finance Manager", "Auditor", "Field Employee",
-  "FieldGuard Super Admin", "Customer",
-];
-
 const navGroups = [
   { title: "WORKSPACE", items: [
     { label: "Overview", icon: LayoutDashboard },
@@ -122,10 +116,9 @@ const iconMap: Record<string, typeof Users> = {
 
 function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>void}) {
   const [portal, setPortal] = useState<PortalKind>(session.role === "FieldGuard Super Admin" ? "platform" : session.role === "Customer" ? "customer" : "company");
-  const [role, setRole] = useState<UserRole>(session.role);
+  const role = session.role;
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [roleOpen, setRoleOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalSearch,setGlobalSearch] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -135,7 +128,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   useEffect(()=>{
     const handleShortcut=(event:KeyboardEvent)=>{
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setSearchOpen(true);}
-      if(event.key==="Escape"){setSearchOpen(false);setNoticeOpen(false);setRoleOpen(false);}
+      if(event.key==="Escape"){setSearchOpen(false);setNoticeOpen(false);}
     };
     window.addEventListener("keydown",handleShortcut);
     return ()=>window.removeEventListener("keydown",handleShortcut);
@@ -252,10 +245,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)}><Search size={16}/><span>Search anything</span><kbd>⌘ K</kbd></button>
             <button className="icon-button notification-button" onClick={() => setNoticeOpen(!noticeOpen)} aria-label="Notifications"><Bell size={18}/><i/></button>
             <div className="top-divider"/>
-            {import.meta.env.DEV && <div className="role-menu-wrap">
-              <button className="role-trigger" onClick={() => setRoleOpen(!roleOpen)}><div className="mini-avatar">{session.displayName.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</div><span>{role}</span><ChevronDown size={14}/></button>
-              {roleOpen && <div className="dropdown role-dropdown"><div className="dropdown-label">PREVIEW ROLE</div>{roles.map(r => <button key={r} onClick={() => {setRole(r);if(r==="FieldGuard Super Admin")setPortal("platform");else if(r==="Customer")setPortal("customer");else setPortal("company");setRoleOpen(false);}} className={r===role?"dropdown-selected":""}>{r}{r===role&&<Check size={14}/>}</button>)}</div>}
-            </div>}
+            <div className="role-menu-wrap"><div className="role-trigger"><div className="mini-avatar">{session.displayName.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</div><span>{role}</span></div></div>
           </div>
         </header>
 
