@@ -34,8 +34,8 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
   const adminSignIn=async()=>{
     setError("");setEntraLoading(true);clearAccessToken();
     try{
-      const idToken=await signInWithEntra();
-      const response=await api.post("/identity/entra",{}, {headers:{Authorization:`Bearer ${idToken}`}});
+      const entraAccessToken=await signInWithEntra();
+      const response=await api.post("/identity/entra",{}, {headers:{Authorization:`Bearer ${entraAccessToken}`}});
       const token=response.data?.accessToken;
       if(typeof token!=="string"||!token)throw new Error("The API did not return an application access token.");
       setAccessToken(token);
