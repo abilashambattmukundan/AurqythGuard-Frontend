@@ -35,7 +35,7 @@ MFA is a single login request with optional `mfaCode`; the backend does not use 
 | GET | `/attendance/me` | Authenticated employee attendance history |
 | POST | `/attendance/events` | Record a GPS/PIN/QR/manager attendance event |
 | POST | `/attendance/sync` | Submit idempotent offline attendance batch |
-| GET | `/attendance/corrections` | Permission-scoped correction queue |
+| GET | `/attendance/corrections` | Permission-scoped correction queue |\n| GET | `/attendance/exceptions?limit=200` | Tenant-scoped feed of attendance records flagged for review or rejected; requires `attendance.review` |
 | GET | `/attendance/corrections/me` | Employee correction history |
 | POST | `/attendance/corrections` | Submit an attendance correction |
 | POST | `/attendance/corrections/{id}/review` | Approve/reject a correction with note |
@@ -80,7 +80,7 @@ Collections return arrays or `{ items: [...] }`. The dashboard intentionally sco
 
 ## Current backend gaps (not callable by this web client)
 
-The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: schedule exception and work-mode policy management; attendance exception feed; employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM leads/campaigns; investigation/fraud case management; platform super-admin billing and tenant catalogue; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
+The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: schedule exception and work-mode policy management; employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM leads/campaigns; investigation/fraud case management; platform super-admin billing and tenant catalogue; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
 
 The UI now avoids issuing requests to these absent endpoints and labels unavailable workflows instead of fabricating results. The notification preview is intentionally empty until a user-scoped notification feed is implemented.
 
