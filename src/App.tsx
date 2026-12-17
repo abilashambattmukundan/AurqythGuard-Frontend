@@ -115,7 +115,7 @@ const iconMap: Record<string, typeof Users> = {
 };
 
 function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>void}) {
-  const [portal, setPortal] = useState<PortalKind>(session.role === "FieldGuard Super Admin" ? "platform" : session.role === "Customer" ? "customer" : "company");
+  const portal: PortalKind = session.role === "FieldGuard Super Admin" ? "platform" : session.role === "Customer" ? "customer" : "company";
   const role = session.role;
   const [active, setActive] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
