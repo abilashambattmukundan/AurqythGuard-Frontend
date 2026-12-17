@@ -52,6 +52,20 @@ See [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for the frontend's expected API
 - Employee location and privacy features must obey disclosed work schedules and stop outside authorized work windows.
 - PWA caching is restricted to static assets; authenticated API responses are excluded.
 
+
+## HRMS and employee self-service
+
+- Office attendance policy: admin-managed office coordinates, configurable radius and server-enforced check-in validation.
+- Employee self-service PWA: GPS check-in/out, leave and permission requests, resignation submission, proof-backed expense claims, payslip downloads, document signing and support tickets.
+- HR operations: employee invitations, onboarding progress, leave/permission/resignation/claim approvals, claim-proof gating, payroll, payslip email delivery, company letterhead/signature assets, appointment/resignation/experience letters and employee performance analytics.
+- Statutory payroll sub-tab: PF, ESI, professional-tax slabs and TDS configuration with effective dates.
+- Geofence intelligence: configurable breach-count alert threshold, rolling window, live density/breach heatmap and isometric 3D-style territory surface.
+- Regional reporting: monthly territory compliance export scoped by the authenticated regional manager's permissions.
+
+## Backend integration requirements
+
+The web client expects the HRMS and geofence APIs listed in [the API contract](docs/API_CONTRACT.md). Gmail SMTP must be configured in backend secrets, never in browser configuration. The backend must enforce office radius checks, statutory eligibility and calculations, approval permissions, document signing/audit trails, claim-proof validation, tenant/region scoping, notification dispatch and report generation. A one-time activation link with mandatory password setup is used instead of sending permanent plaintext passwords.
+
 ## Branch policy
 
 Active implementation branch: `development/frontend`.
