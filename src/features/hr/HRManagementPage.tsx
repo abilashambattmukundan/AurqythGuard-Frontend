@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CalendarCheck, CheckCircle2, Clock3, FileSignature, FileText, Mail, MapPin, RefreshCw, ShieldCheck, Ticket, Wallet, Users, Download, Upload, AlertTriangle, BarChart3 } from "lucide-react";
@@ -10,8 +10,8 @@ function val(row:Row,...keys:string[]):string{for(const k of keys){if(row[k]!==u
 type Tab="office"|"requests"|"payroll"|"onboarding"|"documents"|"performance"|"tickets"|"territory";
 const tabs:{id:Tab;label:string;icon:typeof Users}[]=[
 {id:"office",label:"Office attendance",icon:MapPin},{id:"requests",label:"Approvals",icon:CalendarCheck},{id:"payroll",label:"HR & payroll",icon:Wallet},{id:"onboarding",label:"Employee onboarding",icon:Users},{id:"documents",label:"Letters & signing",icon:FileSignature},{id:"performance",label:"Performance",icon:BarChart3},{id:"tickets",label:"Tickets",icon:Ticket},{id:"territory",label:"Territory reports",icon:Download}];
-export default function HRManagementPage(){
- const [tab,setTab]=useState<Tab>("office");const [requestType,setRequestType]=useState("leave");const [reason,setReason]=useState<Record<string,string>>({});
+export default function HRManagementPage({initialTab="office"}:{initialTab?:Tab}){
+ const [tab,setTab]=useState<Tab>(initialTab);const [requestType,setRequestType]=useState("leave");const [reason,setReason]=useState<Record<string,string>>({});
  const [office,setOffice]=useState({officeName:"",latitude:"",longitude:"",radiusMeters:"150",enforceOfficeCheckIn:true});
  const [tax,setTax]=useState({pfEnabled:true,pfEmployeeRate:"12",pfEmployerRate:"12",esiEnabled:true,esiEmployeeRate:"0.75",esiEmployerRate:"3.25",professionalTaxEnabled:true,professionalTaxMonthly:"",tdsEnabled:true,tdsRegime:"new",effectiveFrom:""});
  const [invite,setInvite]=useState({fullName:"",email:"",employeeCode:"",departmentId:"",designation:"",branchId:"",joiningDate:"",role:"Field Employee"});
@@ -37,6 +37,9 @@ export default function HRManagementPage(){
  const ticketMutation=useMutation({mutationFn:async()=>api.post("/support/tickets",ticket),onSuccess:async()=>{setTicket({subject:"",category:"HR",priority:"normal",description:""});await client.invalidateQueries({queryKey:["hr-tickets"]});}});
  const exportMutation=useMutation({mutationFn:async()=>api.get("/territories/compliance/monthly-export",{params:{month},responseType:"blob"}),onSuccess:(response)=>{const url=URL.createObjectURL(response.data);const a=document.createElement("a");a.href=url;a.download="territory-compliance-"+month+".csv";a.click();URL.revokeObjectURL(url);}});
  const currentOffice=officeQuery.data??{};
+ useEffect(()=>{setTab(initialTab);},[initialTab]);
+ useEffect(()=>{if(officeQuery.data)setOffice(v=>({...v,officeName:String(officeQuery.data.officeName??officeQuery.data.name??""),latitude:String(officeQuery.data.latitude??""),longitude:String(officeQuery.data.longitude??""),radiusMeters:String(officeQuery.data.radiusMeters??150),enforceOfficeCheckIn:Boolean(officeQuery.data.enforceOfficeCheckIn)}));},[officeQuery.data]);
+ useEffect(()=>{if(taxQuery.data)setTax(v=>({...v,...Object.fromEntries(Object.entries(taxQuery.data).map(([k,x])=>[k,String(x)]))}));},[taxQuery.data]);
  const performance=performanceQuery.data??{};
  const summary=payrollQuery.data??{};
  const requests=requestsQuery.data??[];
