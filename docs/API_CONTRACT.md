@@ -73,6 +73,8 @@ Geofence alert policy updates must be evaluated by the backend event processor a
 | GET | `/hr/requests/me?type=...` | Employee request history |
 | POST | `/hr/requests/me` | Submit leave, permission, resignation or expense claim; claim requests require proof attachment |
 | GET | `/hr/payroll/summary` | Payroll summary and run status |
+| GET/POST | `/hr/payroll/salary-structures` | Employee salary components and effective-dated structures |
+| GET/POST | `/hr/payroll/runs` | Payroll run history and monthly payroll initiation |
 | GET/PUT | `/hr/payroll/tax-config` | PF, ESI, professional-tax slabs and TDS configuration |
 | GET | `/hr/payroll/payslips` | Employee payslip list |
 | GET | `/hr/payroll/payslips/{id}/download` | Download generated payslip PDF |
