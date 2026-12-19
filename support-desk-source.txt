@@ -1,0 +1,77 @@
+﻿import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare, RefreshCw, Search, ShieldCheck, Ticket, UserRound } from "lucide-react";
+import { api } from "../../lib/api";
+
+type Row = Record<string, unknown>;
+function rowsOf(data: unknown): Row[] {
+  if (Array.isArray(data)) return data as Row[];
+  if (data && typeof data === "object") {
+    const value = data as { items?: unknown; data?: unknown; results?: unknown };
+    for (const key of ["items", "data", "results"] as const) if (Array.isArray(value[key])) return value[key] as Row[];
+  }
+  return [];
+}
+function value(row: Row, ...keys: string[]): string {
+  for (const key of keys) if (row[key] !== undefined && row[key] !== null && row[key] !== "") return String(row[key]);
+  return "â€”";
+}
+export default function SupportDeskPage() {
+  const client = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [comment, setComment] = useState("");
+  const [assignment, setAssignment] = useState("");
+  const [notice, setNotice] = useState("");
+  const queue = useQuery({ queryKey: ["support-tickets"], queryFn: async () => rowsOf((await api.get("/support/tickets")).data) });
+  const detail = useQuery({ queryKey: ["support-ticket", selectedId], queryFn: async () => (await api.get(`/support/tickets/${encodeURIComponent(selectedId!)}`)).data as Row, enabled: Boolean(selectedId) });
+  const comments = rowsOf(detail.data?.comments);
+  const filtered = useMemo(() => (queue.data ?? []).filter((ticket) => {
+    const matchesStatus = status === "all" || value(ticket, "status", "state").toLowerCase() === status;
+    const haystack = [value(ticket, "ticketNumber", "reference", "id"), value(ticket, "subject", "title"), value(ticket, "requesterName", "employeeName")].join(" ").toLowerCase();
+    return matchesStatus && haystack.includes(search.toLowerCase());
+  }), [queue.data, search, status]);
+  const action = useMutation({
+    mutationFn: async (input: { kind: "comment" | "assign" | "status"; body: Row }) => {
+      if (!selectedId) throw new Error("Select a ticket first.");
+      if (input.kind === "comment") return api.post(`/support/tickets/${encodeURIComponent(selectedId)}/comments`, input.body);
+      if (input.kind === "assign") return api.patch(`/support/tickets/${encodeURIComponent(selectedId)}/assignment`, input.body);
+      return api.patch(`/support/tickets/${encodeURIComponent(selectedId)}/status`, input.body);
+    },
+    onSuccess: async () => {
+      setComment(""); setNotice("Ticket update saved."); 
+      await Promise.all([client.invalidateQueries({ queryKey: ["support-tickets"] }), client.invalidateQueries({ queryKey: ["support-ticket", selectedId] })]);
+    },
+  });
+  if (selectedId) return <section className="module-workspace">
+    <button className="module-refresh" onClick={() => { setSelectedId(null); setNotice(""); }}>â† Back to support queue</button>
+    {detail.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : detail.isError ? <div className="module-empty"><h2>Ticket details unavailable</h2><button className="module-refresh" onClick={() => detail.refetch()}>Retry</button></div> : <>
+      <div className="module-heading"><div><div className="module-kicker"><Ticket size={13}/> SUPPORT DESK</div><h1>{value(detail.data!, "ticketNumber", "reference", "id")}<span>.</span></h1><p>{value(detail.data!, "subject", "title")}</p></div><span className="attendance-status pending">{value(detail.data!, "status", "state")}</span></div>
+      <div className="investigation-detail-grid"><div className="investigation-panel">
+        <h2><MessageSquare size={15}/> Conversation</h2>
+        <p>{value(detail.data!, "description", "message")}</p>
+        {comments.map((item, index) => <article className="investigation-evidence" key={String(item.id ?? index)}><strong>{value(item, "authorName", "createdBy")}</strong><span>{value(item, "message", "body")}</span><small>{value(item, "createdAt")}</small></article>)}
+        <form className="investigation-note-form" onSubmit={(event) => { event.preventDefault(); action.mutate({ kind: "comment", body: { message: comment } }); }}>
+          <label>Add response<textarea required value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Write a clear, professional responseâ€¦"/></label>
+          <button className="module-create" disabled={action.isPending || !comment.trim()}>Send response</button>
+        </form>
+      </div><aside className="investigation-panel">
+        <h2><UserRound size={15}/> Request details</h2>
+        <div className="investigation-subject"><strong>{value(detail.data!, "requesterName", "employeeName")}</strong><span>{value(detail.data!, "category")} Â· {value(detail.data!, "priority")}</span></div>
+        <label>Assign to user ID<input value={assignment} onChange={(event) => setAssignment(event.target.value)} placeholder="Enter support agent user ID"/></label>
+        <button className="module-create" disabled={action.isPending || !assignment.trim()} onClick={() => action.mutate({ kind: "assign", body: { assigneeUserId: assignment } })}>Assign ticket</button>
+        <label>Update status<select value={value(detail.data!, "status", "state").toLowerCase()} onChange={(event) => action.mutate({ kind: "status", body: { status: event.target.value } })}><option value="open">Open</option><option value="in-progress">In progress</option><option value="waiting-for-requester">Waiting for requester</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></label>
+        <p className="hr-policy-note">Assignment and status transitions are authorized and validated by the server.</p>
+      </aside></div>
+      {notice && <div className="customer-action-success">{notice}</div>}
+      {action.isError && <div className="customer-action-error">The ticket update failed. Check permissions and the support service.</div>}
+    </>}
+  </section>;
+  return <section className="module-workspace">
+    <div className="module-heading"><div><div className="module-kicker"><ShieldCheck size={13}/> EMPLOYEE SUPPORT OPERATIONS</div><h1>Support desk<span>.</span></h1><p>Manage employee requests, assignments, responses and resolution states.</p></div><button className="module-refresh" onClick={() => queue.refetch()} disabled={queue.isFetching}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="module-toolbar"><label className="module-search"><Search size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search ticket, subject or requester"/></label><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="open">Open</option><option value="in-progress">In progress</option><option value="waiting-for-requester">Waiting for requester</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
+    {queue.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : queue.isError ? <div className="module-empty"><h2>Support queue unavailable</h2><p>The support API could not be reached. No sample tickets are displayed.</p><button className="module-refresh" onClick={() => queue.refetch()}>Retry</button></div> : filtered.length === 0 ? <div className="module-empty"><Ticket size={22}/><h2>No matching tickets</h2><p>Tickets will appear here when employees submit requests.</p></div> : <div className="investigation-queue">{filtered.map((ticket, index) => <button className="investigation-case-row" key={String(ticket.id ?? index)} onClick={() => { setSelectedId(String(ticket.id)); setNotice(""); }}><div className="investigation-case-icon"><Ticket size={17}/></div><div><strong>{value(ticket, "ticketNumber", "reference", "id")}</strong><span>{value(ticket, "subject", "title")}</span><small>{value(ticket, "requesterName", "employeeName")} Â· {value(ticket, "updatedAt", "createdAt")}</small></div><span className="attendance-status pending">{value(ticket, "status", "state")}</span></button>)}</div>}
+  </section>;
+}
+

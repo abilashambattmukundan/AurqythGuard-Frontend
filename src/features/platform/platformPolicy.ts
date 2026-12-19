@@ -1,0 +1,42 @@
+export const platformSections = [
+  "Companies",
+  "Plans & features",
+  "Subscriptions",
+  "Usage & infrastructure",
+  "Billing & invoices",
+  "Security centre",
+  "Global audit log",
+  "Support desk",
+  "Platform announcements",
+  "Security & compliance",
+] as const;
+
+export type PlatformSectionKey = (typeof platformSections)[number];
+
+export function validatePlatformDraft(section: PlatformSectionKey, values: Record<string, string>): string | null {
+  const required: Partial<Record<PlatformSectionKey, string[]>> = {
+    "Companies": ["name", "slug", "adminEmail", "region"],
+    "Plans & features": ["name", "code", "currency", "monthlyPrice", "employeeLimit", "features"],
+    "Subscriptions": ["tenantId", "planId", "billingCycle", "startAt", "renewalAt"],
+    "Platform announcements": ["title", "body", "audience"],
+  };
+  for (const key of required[section] ?? []) {
+    if (!values[key]?.trim()) return `${key} is required.`;
+  }
+  if (section === "Companies" && !/^[a-zA-Z0-9][a-zA-Z0-9-]{1,62}$/.test(values.slug.trim())) {
+    return "Tenant slug must contain 2–63 letters, numbers or hyphens and start with a letter or number.";
+  }
+  if (section === "Companies" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.adminEmail.trim())) {
+    return "Enter a valid administrator email address.";
+  }
+  if (section === "Plans & features") {
+    if (!Number.isFinite(Number(values.monthlyPrice)) || Number(values.monthlyPrice) < 0) return "Monthly price must be a non-negative number.";
+    if (!Number.isInteger(Number(values.employeeLimit)) || Number(values.employeeLimit) < 1) return "Employee limit must be a positive whole number.";
+    if (!values.features.split(",").map((item) => item.trim()).filter(Boolean).length) return "Add at least one feature key.";
+    if (!/^[A-Z]{3}$/.test(values.currency.trim().toUpperCase())) return "Currency must be a three-letter ISO currency code.";
+  }
+  if (section === "Subscriptions" && new Date(values.renewalAt) < new Date(values.startAt)) {
+    return "Renewal date cannot be earlier than the subscription start date.";
+  }
+  return null;
+}

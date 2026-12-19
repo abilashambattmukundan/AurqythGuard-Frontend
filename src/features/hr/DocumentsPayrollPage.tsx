@@ -1,0 +1,201 @@
+
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, FileText, RefreshCw, ShieldCheck, Upload, Wallet, CheckCircle2 } from "lucide-react";
+import { api } from "../../lib/api";
+import { documentExpiryLabel, documentLifecycleLabel, validateEmployeeDocument } from "./documentPolicy";
+import { calculateNetPay, formatPayrollPeriod, validatePayrollDraft } from "./payrollPolicy";
+
+type Row = Record<string, unknown>;
+type Tab = "documents" | "payroll";
+
+function rowsOf(data: unknown): Row[] {
+  if (Array.isArray(data)) return data as Row[];
+  if (data && typeof data === "object") {
+    const value = data as { items?: unknown; data?: unknown; results?: unknown };
+    for (const key of ["items", "data", "results"] as const) if (Array.isArray(value[key])) return value[key] as Row[];
+  }
+  return [];
+}
+function value(row: Row, ...keys: string[]): string {
+  for (const key of keys) if (row[key] !== undefined && row[key] !== null && row[key] !== "") return String(row[key]);
+  return "—";
+}
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export default function DocumentsPayrollPage({ initialTab = "documents" }: { initialTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [employeeId, setEmployeeId] = useState("");
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [documentError, setDocumentError] = useState("");
+  const [draft, setDraft] = useState({
+    employeeId: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1),
+    grossAmount: "", deductionAmount: "0", currency: "INR", reference: "",
+  });
+  const [periodFilter, setPeriodFilter] = useState(String(new Date().getFullYear()));
+  const client = useQueryClient();
+
+  const employeesQuery = useQuery({
+    queryKey: ["documents-payroll-employees"],
+    queryFn: async () => rowsOf((await api.get("/employees")).data),
+    enabled: tab === "documents" || tab === "payroll",
+  });
+  const documentsQuery = useQuery({
+    queryKey: ["employee-document-lifecycle", employeeId],
+    queryFn: async () => rowsOf((await api.get(`/employees/${encodeURIComponent(employeeId)}/documents`)).data),
+    enabled: tab === "documents" && Boolean(employeeId),
+  });
+  const payrollQuery = useQuery({
+    queryKey: ["documents-payroll-records"],
+    queryFn: async () => rowsOf((await api.get("/payroll")).data),
+    enabled: tab === "payroll",
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      const error = validateEmployeeDocument(documentFile);
+      if (error) throw new Error(error);
+      if (!employeeId) throw new Error("Select an employee.");
+      const body = new FormData();
+      body.append("file", documentFile as File);
+      return api.post(`/employees/${encodeURIComponent(employeeId)}/documents`, body);
+    },
+    onSuccess: async () => {
+      setDocumentFile(null);
+      setDocumentError("");
+      await client.invalidateQueries({ queryKey: ["employee-document-lifecycle", employeeId] });
+    },
+    onError: (error) => setDocumentError(error instanceof Error ? error.message : "Document upload failed."),
+  });
+  const downloadMutation = useMutation({
+    mutationFn: async (id: string) => ({ id, response: await api.get(`/documents/${encodeURIComponent(id)}`, { responseType: "blob" }) }),
+    onSuccess: ({ id, response }) => downloadBlob(response.data as Blob, `employee-document-${id}`),
+  });
+  const createPayrollMutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        employeeId: draft.employeeId, year: Number(draft.year), month: Number(draft.month),
+        grossAmount: Number(draft.grossAmount), deductionAmount: Number(draft.deductionAmount),
+        currency: draft.currency.trim().toUpperCase(), reference: draft.reference.trim(),
+      };
+      const error = validatePayrollDraft(payload);
+      if (error) throw new Error(error);
+      return api.post("/payroll", payload);
+    },
+    onSuccess: async () => {
+      setDraft((current) => ({ ...current, employeeId: "", grossAmount: "", deductionAmount: "0", reference: "" }));
+      await client.invalidateQueries({ queryKey: ["documents-payroll-records"] });
+    },
+  });
+  const publishMutation = useMutation({
+    mutationFn: async (id: string) => api.post(`/payroll/${encodeURIComponent(id)}/publish`, {}),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["documents-payroll-records"] }),
+  });
+
+  const payrollRows = useMemo(() => (payrollQuery.data ?? []).filter((row) => {
+    const year = String(row.year ?? "");
+    return !periodFilter.trim() || year.includes(periodFilter.trim());
+  }), [payrollQuery.data, periodFilter]);
+  const netPreview = calculateNetPay(Number(draft.grossAmount), Number(draft.deductionAmount));
+
+  return <section className="module-workspace">
+    <div className="module-heading">
+      <div><div className="module-kicker"><ShieldCheck size={13}/> PEOPLE OPERATIONS</div><h1>Documents & payroll<span>.</span></h1><p>Manage employee records and payroll entries within the capabilities exposed by the current backend.</p></div>
+      <button className="module-refresh" onClick={() => { client.invalidateQueries({ queryKey: ["employee-document-lifecycle"] }); client.invalidateQueries({ queryKey: ["documents-payroll-records"] }); }}><RefreshCw size={14}/> Refresh</button>
+    </div>
+    <div className="attendance-tabs">
+      <button className={tab === "documents" ? "selected" : ""} onClick={() => setTab("documents")}><FileText size={14}/> Employee documents</button>
+      <button className={tab === "payroll" ? "selected" : ""} onClick={() => setTab("payroll")}><Wallet size={14}/> Payroll periods</button>
+    </div>
+
+    {tab === "documents" && <div className="hr-panel">
+      <div className="hr-panel-heading"><div><h2>Employee document register</h2><p>Upload and retrieve employee files. Lifecycle metadata is displayed only when returned by the server.</p></div></div>
+      <label>Employee
+        <select value={employeeId} onChange={(event) => setEmployeeId(event.target.value)}>
+          <option value="">Select an employee</option>
+          {(employeesQuery.data ?? []).map((employee, index) => <option key={String(employee.id ?? index)} value={String(employee.id ?? "")}>{value(employee, "fullName", "displayName", "employeeCode")} · {value(employee, "employeeCode")}</option>)}
+        </select>
+      </label>
+      {employeesQuery.isError && <p className="module-form-error">Employee directory could not be loaded. Verify HR permission.</p>}
+      <div className="hr-form-grid" style={{ marginTop: 14 }}>
+        <label className="hr-wide">Document file (PDF, PNG or JPEG; maximum 25 MB)
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={(event) => { setDocumentFile(event.target.files?.[0] ?? null); setDocumentError(""); }}/>
+        </label>
+        <div className="hr-form-actions"><button type="button" className="module-create" disabled={!employeeId || !documentFile || uploadMutation.isPending} onClick={() => uploadMutation.mutate()}><Upload size={13}/>{uploadMutation.isPending ? "Uploading…" : "Upload document"}</button></div>
+      </div>
+      {documentError && <p className="module-form-error">{documentError}</p>}
+      {uploadMutation.isSuccess && <p className="hr-policy-note">Document uploaded successfully. Review and retention metadata will appear when supplied by the backend.</p>}
+      <h3 className="hr-list-title">Document lifecycle</h3>
+      {!employeeId ? <div className="hr-empty">Select an employee to view their document register.</div>
+        : documentsQuery.isLoading ? <div className="platform-loading">Loading employee documents…</div>
+        : documentsQuery.isError ? <div className="hr-empty">Document register unavailable for this employee.</div>
+        : (documentsQuery.data ?? []).length === 0 ? <div className="hr-empty">No documents are recorded for this employee.</div>
+        : <div className="hr-request-list">{(documentsQuery.data ?? []).map((row, index) => {
+          const id = String(row.id ?? index);
+          const acknowledgedAt = row.acknowledgedAt ?? row.employeeAcknowledgedAt;
+          const signatureStatus = row.signatureStatus ?? row.signingStatus;
+          return <article className="hr-request-row" key={id}>
+            <div className="hr-request-main"><strong>{value(row, "name", "fileName", "documentName")}</strong>
+              <span>{value(row, "category", "documentType")} · {value(row, "contentType")} · {value(row, "sizeBytes")} bytes</span>
+              <small>{documentLifecycleLabel(row)} · {documentExpiryLabel(row)}</small>
+              <small>Acknowledgement: {acknowledgedAt ? `Recorded ${String(acknowledgedAt)}` : "Not recorded by current API"} · Signature: {typeof signatureStatus === "string" ? signatureStatus : "Not exposed by current API"}</small>
+            </div>
+            <button type="button" className="module-create" disabled={downloadMutation.isPending} onClick={() => downloadMutation.mutate(id)}><Download size={13}/> Download</button>
+          </article>;
+        })}</div>}
+      {downloadMutation.isError && <p className="module-form-error">Document download failed. Check document access permissions.</p>}
+      <div className="hr-policy-note">Current API support: employee document upload, list and download. Review/approval, expiry enforcement, employee acknowledgement, e-signature and retention/deletion actions require the Stage 9 backend contract before they can be enabled.</div>
+    </div>}
+
+    {tab === "payroll" && <div className="hr-panel">
+      <div className="hr-panel-heading"><div><h2>Payroll periods & records</h2><p>Create and publish payroll records using the current payroll API. Net pay preview is a simple gross-minus-deductions calculation, not statutory tax computation.</p></div></div>
+      <form className="hr-form-grid" onSubmit={(event) => { event.preventDefault(); createPayrollMutation.mutate(); }}>
+        <label>Employee
+          <select required value={draft.employeeId} onChange={(event) => setDraft((current) => ({ ...current, employeeId: event.target.value }))}>
+            <option value="">Select an employee</option>
+            {(employeesQuery.data ?? []).map((employee, index) => <option key={String(employee.id ?? index)} value={String(employee.id ?? "")}>{value(employee, "fullName", "displayName", "employeeCode")}</option>)}
+          </select>
+        </label>
+        <label>Payroll year<input type="number" min="2000" max="2200" required value={draft.year} onChange={(event) => setDraft((current) => ({ ...current, year: event.target.value }))}/></label>
+        <label>Payroll month<input type="number" min="1" max="12" required value={draft.month} onChange={(event) => setDraft((current) => ({ ...current, month: event.target.value }))}/></label>
+        <label>Gross earnings<input type="number" min="0.01" step="0.01" required value={draft.grossAmount} onChange={(event) => setDraft((current) => ({ ...current, grossAmount: event.target.value }))}/></label>
+        <label>Total deductions<input type="number" min="0" step="0.01" required value={draft.deductionAmount} onChange={(event) => setDraft((current) => ({ ...current, deductionAmount: event.target.value }))}/></label>
+        <label>Currency<input maxLength={3} required value={draft.currency} onChange={(event) => setDraft((current) => ({ ...current, currency: event.target.value.toUpperCase() }))}/></label>
+        <label>Payroll reference<input required maxLength={100} value={draft.reference} onChange={(event) => setDraft((current) => ({ ...current, reference: event.target.value }))}/></label>
+        <div className="hr-form-actions"><button className="module-create" disabled={createPayrollMutation.isPending}>{createPayrollMutation.isPending ? "Creating…" : "Create payroll draft"}</button></div>
+      </form>
+      <div className="hr-policy-note">Estimated net pay preview: <strong>{draft.currency || "INR"} {netPreview.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>. This preview is not an official payslip or statutory calculation.</div>
+      {createPayrollMutation.isError && <p className="module-form-error">{createPayrollMutation.error instanceof Error ? createPayrollMutation.error.message : "Payroll draft could not be created."}</p>}
+      <div className="hr-panel-heading" style={{ marginTop: 24 }}><div><h2>Payroll register</h2><p>Filter payroll records by year and publish draft records after review.</p></div><label>Year<input value={periodFilter} inputMode="numeric" maxLength={4} onChange={(event) => setPeriodFilter(event.target.value.replace(/\D/g, ""))}/></label></div>
+      {payrollQuery.isLoading ? <div className="platform-loading">Loading payroll records…</div>
+        : payrollQuery.isError ? <div className="hr-empty">Payroll register unavailable. Verify finance or payroll permission.</div>
+        : payrollRows.length === 0 ? <div className="hr-empty">No payroll records found for this year.</div>
+        : <div className="hr-request-list">{payrollRows.map((row, index) => {
+          const id = String(row.id ?? index);
+          const year = Number(row.year);
+          const month = Number(row.month);
+          const isDraft = String(row.state ?? row.status).toLowerCase() === "draft";
+          return <article className="hr-request-row" key={id}>
+            <div className="hr-request-main"><strong>{value(row, "employeeName", "employeeId")} · {Number.isFinite(year) && month >= 1 && month <= 12 ? formatPayrollPeriod(year, month) : `${value(row, "year")}/${value(row, "month")}`}</strong>
+              <span>Gross: {value(row, "grossAmount")} · Deductions: {value(row, "deductionAmount")} · Net: {value(row, "netAmount")} {value(row, "currency")}</span>
+              <small>{value(row, "reference")} · {value(row, "state", "status")}</small>
+              {Array.isArray(row.earnings) && <small>Earnings components: {(row.earnings as Row[]).map((item) => value(item, "name", "label")).join(", ")}</small>}
+              {Array.isArray(row.deductions) && <small>Deduction components: {(row.deductions as Row[]).map((item) => value(item, "name", "label")).join(", ")}</small>}
+            </div>
+            {isDraft && <button type="button" className="module-create" disabled={publishMutation.isPending} onClick={() => publishMutation.mutate(id)}><CheckCircle2 size={13}/> Publish</button>}
+          </article>;
+        })}</div>}
+      {publishMutation.isError && <p className="module-form-error">Payroll could not be published. Check the record state and permission.</p>}
+      <div className="hr-policy-note">Current API support: create draft payroll record, list records and publish. Detailed earning/deduction components, payroll period locking, approval chains, statutory tax/EPF/ESI/PT/TDS calculations, downloadable payslips and payroll exports require backend implementation. Do not treat the preview as a statutory calculation.</div>
+    </div>}
+  </section>;
+}

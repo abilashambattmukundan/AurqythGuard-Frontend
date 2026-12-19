@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   Activity, AlertTriangle, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
   CalendarDays, Check, ChevronRight, CircleHelp, Clock3, CreditCard,
-  FileBarChart, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
+  FileBarChart, FileText, Fingerprint, Globe2, LayoutDashboard, LifeBuoy, MapPinned,
   Menu, MoreHorizontal, Search, Settings2, Shield, ShieldCheck, Sparkles, Users, LogOut,
   Wallet, X, Zap, BadgeCheck, ClipboardList, Route, ScanLine,
 } from "lucide-react";
@@ -13,15 +13,24 @@ import {
 } from "recharts";
 import { demoActivity, demoAttention, demoMetrics, demoTrend } from "./data/demo";
 import type { PortalKind } from "./types";
-import ModuleWorkspace from "./features/modules/ModuleWorkspace";
-import BackendUnavailable from "./components/BackendUnavailable";
-import LiveOperationsPage from "./features/location/LiveOperationsPage";
-import DeviceManagementPage from "./features/devices/DeviceManagementPage";
-import AttendanceManagementPage from "./features/attendance/AttendanceManagementPage";
-import ScheduleManagementPage from "./features/scheduling/ScheduleManagementPage";
-import LeadManagementPage from "./features/crm/LeadManagementPage";
-import HRManagementPage from "./features/hr/HRManagementPage";
-import EmployeeSelfServicePage from "./features/employee/EmployeeSelfServicePage";
+const ModuleWorkspace = lazy(() => import("./features/modules/ModuleWorkspace"));
+const LiveOperationsPage = lazy(() => import("./features/location/LiveOperationsPage"));
+const RouteTerritoryManagementPage = lazy(() => import("./features/location/RouteTerritoryManagementPage"));
+const DeviceManagementPage = lazy(() => import("./features/devices/DeviceManagementPage"));
+const AttendanceManagementPage = lazy(() => import("./features/attendance/AttendanceManagementPage"));
+const ScheduleManagementPage = lazy(() => import("./features/scheduling/ScheduleManagementPage"));
+const LeadManagementPage = lazy(() => import("./features/crm/LeadManagementPage"));
+const CampaignManagementPage = lazy(() => import("./features/crm/CampaignManagementPage"));
+const HRManagementPage = lazy(() => import("./features/hr/HRManagementPage"));
+const DocumentsPayrollPage = lazy(() => import("./features/hr/DocumentsPayrollPage"));
+const EmployeeSelfServicePage = lazy(() => import("./features/employee/EmployeeSelfServicePage"));
+const CustomerPortal = lazy(() => import("./features/customer/CustomerPortal"));
+const InvestigationCentrePage = lazy(() => import("./features/investigations/InvestigationCentrePage"));
+const SupportDeskPage = lazy(() => import("./features/support/SupportDeskPage"));
+const NotificationInboxPage = lazy(() => import("./features/notifications/NotificationInboxPage"));
+const ReportsAnalyticsPage = lazy(() => import("./features/reports/ReportsAnalyticsPage"));
+const PlatformPortal = lazy(() => import("./features/platform/PlatformPortal"));
+const PlatformAdministrationPage = lazy(() => import("./features/platform/PlatformAdministrationPage"));
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import { getNotifications } from "./features/notifications/notificationApi";
@@ -73,7 +82,7 @@ const navGroups = [
     { label: "Investigation centre", icon: ShieldCheck },
   ]},
   { title: "HR & PEOPLE", items: [
-    { label: "HR & payroll", icon: Wallet }, { label: "Office attendance", icon: MapPinned },
+    { label: "HR & payroll", icon: Wallet }, { label: "Document lifecycle", icon: FileText }, { label: "Payroll periods", icon: Wallet }, { label: "Office attendance", icon: MapPinned },
     { label: "Employee onboarding", icon: Users }, { label: "Approvals", icon: Check },
     { label: "Tickets", icon: LifeBuoy }, { label: "Territory analytics", icon: FileBarChart },
     { label: "My requests", icon: CalendarDays }, { label: "My payslips", icon: Wallet }, { label: "My documents", icon: FileBarChart },
@@ -118,14 +127,14 @@ const iconMap: Record<string, typeof Users> = {
 function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>void}) {
   const portal: PortalKind = session.role === "FieldGuard Super Admin" ? "platform" : session.role === "Customer" ? "customer" : "company";
   const role = session.role;
-  const [active, setActive] = useState("Overview");
+  const [active, setActive] = useState(() => portal === "customer" ? "Visit history" : portal === "platform" ? "Platform overview" : "Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalSearch,setGlobalSearch] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
   const navigationQuery = useQuery({ queryKey: ["identity-navigation"], queryFn: getNavigation, retry: false, staleTime: 60_000 });
   const dashboardQuery = useQuery({ queryKey: ["dashboard-overview"], queryFn: getDashboardOverview, enabled: portal === "company", retry: false, staleTime: 30_000 });
-  const notificationsQuery = useQuery({ queryKey: ["notifications-preview"], queryFn: getNotifications, enabled: noticeOpen, retry: false, staleTime: 15_000 });
+  const notificationsQuery = useQuery({ queryKey: ["notifications-preview"], queryFn: () => getNotifications(10), enabled: noticeOpen, retry: false, staleTime: 15_000 });
   useEffect(()=>{
     const handleShortcut=(event:KeyboardEvent)=>{
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setSearchOpen(true);}
@@ -140,7 +149,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
-    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Roles & permissions":"roles","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics","HR & payroll":"hr-payroll","Office attendance":"office-attendance","Employee onboarding":"employee-onboarding","Approvals":"hr-approvals","Tickets":"tickets","Territory analytics":"territory-analytics","My requests":"my-requests","My payslips":"my-payslips","My documents":"my-documents"
+    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Roles & permissions":"roles","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics","HR & payroll":"hr-payroll","Document lifecycle":"hr-payroll","Payroll periods":"hr-payroll","Office attendance":"office-attendance","Employee onboarding":"employee-onboarding","Approvals":"hr-approvals","Tickets":"tickets","Territory analytics":"territory-analytics","My requests":"my-requests","My payslips":"my-payslips","My documents":"my-documents"
   };
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
@@ -165,7 +174,17 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     group.items.push({ label: item.label, icon: navIconMap[item.icon.toLowerCase()] ?? Activity });
     return acc;
   }, []) ?? [];
-  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : serverNavGroups.length ? serverNavGroups : roleFilteredNav;
+  const serverNavGroupsWithPeopleOps = serverNavGroups.map(group => ({ ...group, items: [...group.items] }));
+  if (allowedForRole.includes("hr-payroll")) {
+    let peopleGroup = serverNavGroupsWithPeopleOps.find(group => /hr|people|human resources/i.test(group.title));
+    if (!peopleGroup) {
+      peopleGroup = { title: "HR & PEOPLE", items: [] };
+      serverNavGroupsWithPeopleOps.push(peopleGroup);
+    }
+    if (!peopleGroup.items.some(item => item.label === "Document lifecycle")) peopleGroup.items.push({ label: "Document lifecycle", icon: FileText });
+    if (!peopleGroup.items.some(item => item.label === "Payroll periods")) peopleGroup.items.push({ label: "Payroll periods", icon: Wallet });
+  }
+  const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : serverNavGroups.length ? serverNavGroupsWithPeopleOps : roleFilteredNav;
   const showHomeDashboard = portal === "company" && active === "Overview";
   const title = active === "Overview" || active === "Platform overview" ? `Good morning, ${session.displayName.split(" ")[0]}` : active;
   const subtitle = portal === "platform"
@@ -244,7 +263,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           </div>
           <div className="topbar-actions">
             <button className="search-trigger" onClick={() => setSearchOpen(!searchOpen)}><Search size={16}/><span>Search anything</span><kbd>⌘ K</kbd></button>
-            <button className="icon-button notification-button" onClick={() => setNoticeOpen(!noticeOpen)} aria-label="Notifications"><Bell size={18}/><i/></button>
+            <button className="icon-button notification-button" onClick={() => setNoticeOpen(!noticeOpen)} aria-label="Notifications" title="Open notification preview"><Bell size={18}/><i/></button>
             <div className="top-divider"/>
             <div className="role-menu-wrap"><div className="role-trigger"><div className="mini-avatar">{session.displayName.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</div><span>{role}</span></div></div>
           </div>
@@ -258,9 +277,63 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           </section>
 
           {searchOpen && <div className="search-panel"><Search size={17}/><input autoFocus value={globalSearch} placeholder="Search employees, customers, visits, reports..." onChange={e=>setGlobalSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setSearchOpen(false);if(e.key==="Enter"&&globalSearch.trim()){setActive("Global search");setSearchOpen(false);}}}/><kbd>ESC</kbd></div>}
-          {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>{notificationsQuery.data?.filter(item=>!item.read).length ?? "—"} unread</span></div>{notificationsQuery.isLoading?<div className="notice-empty">Loading notifications…</div>:notificationsQuery.isError?<div className="notice-empty">Notifications are temporarily unavailable.</div>:notificationsQuery.data?.length?notificationsQuery.data.map(item=><div className="notice-item" key={item.id}><i className={`notice-${item.severity}`}/><div><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small></div></div>):<div className="notice-empty">You are all caught up.</div>}</div>}
+          {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>{notificationsQuery.data?.filter(item=>!item.read).length ?? "—"} unread</span><button onClick={() => { setActive("Notifications"); setNoticeOpen(false); }}>View inbox</button></div>{notificationsQuery.isLoading?<div className="notice-empty">Loading notifications…</div>:notificationsQuery.isError?<div className="notice-empty">Notifications are temporarily unavailable.</div>:notificationsQuery.data?.length?notificationsQuery.data.map(item=><div className="notice-item" key={item.id}><i className={`notice-${item.severity}`}/><div><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small></div></div>):<div className="notice-empty">You are all caught up.</div>}</div>}
 
-          {portal === "customer" ? <BackendUnavailable title="Customer verification portal" description="Customer-facing visit confirmations, profile management and feedback APIs are not included in the current backend release." /> : portal === "platform" && (active === "Overview" || active === "Platform overview") ? <BackendUnavailable title="Platform administration" description="Platform-wide tenant administration, billing and service-management APIs are not available in the current backend release." /> : portal === "company" && active === "Live operations" ? <LiveOperationsPage /> : portal === "company" && active === "Employee devices" ? <DeviceManagementPage /> : portal === "company" && role === "Field Employee" && active === "Attendance" ? <EmployeeSelfServicePage initialTab="attendance" /> : portal === "company" && active === "Attendance" ? <AttendanceManagementPage /> : portal === "company" && active === "Schedules & shifts" ? <ScheduleManagementPage /> : portal === "company" && active === "Leads & sales" ? <LeadManagementPage /> : portal === "company" && active === "Investigation centre" ? <ModuleWorkspace key={active} moduleName={active} /> : portal === "company" && role === "Field Employee" && (active === "My requests" || active === "Leave & breaks") ? <EmployeeSelfServicePage initialTab="requests" /> : portal === "company" && role === "Field Employee" && active === "My payslips" ? <EmployeeSelfServicePage initialTab="payslips" /> : portal === "company" && role === "Field Employee" && active === "My documents" ? <EmployeeSelfServicePage initialTab="documents" /> : portal === "company" && role === "Field Employee" && active === "Tickets" ? <EmployeeSelfServicePage initialTab="tickets" /> : portal === "company" && role === "Field Employee" && active === "Expenses & incentives" ? <EmployeeSelfServicePage initialTab="requests" initialRequestType="claim" /> : portal === "company" && ["Company Owner","Company Admin","HR Admin"].includes(role) && active === "Performance analytics" ? <HRManagementPage initialTab="performance" allowedTabs={["performance"]} /> : portal === "company" && ["HR & payroll","Office attendance","Employee onboarding","Approvals","Tickets","Territory analytics"].includes(active) ? <HRManagementPage initialTab={active==="Office attendance"?"office":active==="Employee onboarding"?"onboarding":active==="Approvals"?"requests":active==="Tickets"?"tickets":active==="Territory analytics"?"territory":active==="Performance analytics"?"performance":"payroll"} allowedTabs={role==="Regional Manager"?["tickets","territory"]:role==="Finance Manager"?["payroll","requests","tickets"]:role==="Field Manager"?["requests","tickets"]:role==="HR Admin"?["office","requests","payroll","onboarding","documents","performance","tickets"]:["office","requests","payroll","onboarding","documents","performance","tickets","territory"]} /> : portal === "company" && active === "Overview" ? null : <ModuleWorkspace key={active} moduleName={active === "Overview" ? "Platform overview" : active} initialSearch={active==="Global search"?globalSearch:""} /> }
+          <Suspense fallback={<div className="page-loading" role="status" aria-live="polite">Loading workspace…</div>}>
+          {portal === "customer" ? (
+            <CustomerPortal activeSection={active} />
+          ) : portal === "platform" && active === "Platform overview" ? (
+            <PlatformPortal onNavigate={setActive} />
+          ) : portal === "platform" ? (
+            <PlatformAdministrationPage activeSection={active} />
+          ) : portal === "company" && active === "Live operations" ? (
+            <LiveOperationsPage />
+          ) : portal === "company" && active === "Employee devices" ? (
+            <DeviceManagementPage />
+          ) : portal === "company" && role === "Field Employee" && active === "Attendance" ? (
+            <EmployeeSelfServicePage initialTab="attendance" />
+          ) : portal === "company" && active === "Attendance" ? (
+            <AttendanceManagementPage />
+          ) : portal === "company" && active === "Schedules & shifts" ? (
+            <ScheduleManagementPage />
+          ) : portal === "company" && active === "Routes & territories" ? (
+            <RouteTerritoryManagementPage initialTab="routes" />
+          ) : portal === "company" && active === "Territories" ? (
+            <RouteTerritoryManagementPage initialTab="territories" />
+          ) : portal === "company" && active === "Leads & sales" ? (
+            <LeadManagementPage />
+          ) : portal === "company" && active === "Campaigns" ? (
+            <CampaignManagementPage />
+          ) : portal === "company" && active === "Notifications" ? (
+            <NotificationInboxPage />
+          ) : portal === "company" && ["Reports & analytics", "Performance analytics", "Daily reports", "Advanced analytics", "Territory analytics"].includes(active) ? (
+            <ReportsAnalyticsPage reportKind={active === "Performance analytics" ? "performance" : active === "Daily reports" ? "daily" : active === "Advanced analytics" ? "advanced" : active === "Territory analytics" ? "territory" : "overview"} />
+          ) : portal === "company" && active === "Investigation centre" ? (
+            <InvestigationCentrePage />
+          ) : portal === "company" && active === "Tickets" && role !== "Field Employee" ? (
+            <SupportDeskPage />
+          ) : portal === "company" && role === "Field Employee" && (active === "My requests" || active === "Leave & breaks") ? (
+            <EmployeeSelfServicePage initialTab="requests" />
+          ) : portal === "company" && role === "Field Employee" && active === "My payslips" ? (
+            <EmployeeSelfServicePage initialTab="payslips" />
+          ) : portal === "company" && role === "Field Employee" && active === "My documents" ? (
+            <EmployeeSelfServicePage initialTab="documents" />
+          ) : portal === "company" && role === "Field Employee" && active === "Tickets" ? (
+            <EmployeeSelfServicePage initialTab="tickets" />
+          ) : portal === "company" && role === "Field Employee" && active === "Expenses & incentives" ? (
+            <EmployeeSelfServicePage initialTab="requests" initialRequestType="claim" />
+          ) : portal === "company" && ["Company Owner","Company Admin","HR Admin"].includes(role) && active === "Performance analytics" ? (
+            <HRManagementPage initialTab="performance" allowedTabs={["performance"]} />
+          ) : portal === "company" && active === "Document lifecycle" ? (
+            <DocumentsPayrollPage initialTab="documents" />
+          ) : portal === "company" && active === "Payroll periods" ? (
+            <DocumentsPayrollPage initialTab="payroll" />
+          ) : portal === "company" && ["HR & payroll","Office attendance","Employee onboarding","Approvals"].includes(active) ? (
+            <HRManagementPage initialTab={active === "Office attendance" ? "office" : active === "Employee onboarding" ? "onboarding" : active === "Approvals" ? "requests" : active === "Tickets" ? "tickets" : active === "Territory analytics" ? "territory" : "payroll"} allowedTabs={role === "Regional Manager" ? ["tickets","territory"] : role === "Finance Manager" ? ["payroll","requests","tickets"] : role === "Field Manager" ? ["requests","tickets"] : role === "HR Admin" ? ["office","requests","payroll","onboarding","documents","performance","tickets"] : ["office","requests","payroll","onboarding","documents","performance","tickets","territory"]} />
+          ) : portal === "company" && active === "Overview" ? null : (
+            <ModuleWorkspace key={active} moduleName={active === "Overview" ? "Platform overview" : active} initialSearch={active === "Global search" ? globalSearch : ""} />
+          )}
+          </Suspense>
           {showHomeDashboard && dashboardQuery.isError && <div className="dashboard-alert"><AlertTriangle size={15}/><span>Dashboard data could not be loaded from the API.</span><button onClick={()=>dashboardQuery.refetch()}>Retry</button></div>}
           <section className={`metric-grid ${!showHomeDashboard ? "portal-hidden" : ""}`}>
             {metrics.map((metric, index) => {

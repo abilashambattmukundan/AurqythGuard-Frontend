@@ -3,18 +3,51 @@ import type { FormEvent } from "react";
 import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, Clock3, FileSignature, MapPin, ShieldCheck, Wallet, Ticket, Navigation, Download } from "lucide-react";
 import { api } from "../../lib/api";
+import { validateSupportTicketDraft, validateSupportComment } from "../support/supportPolicy";
 type Tab="attendance"|"requests"|"payslips"|"documents"|"tickets";
 type Row=Record<string,unknown>;
 function rowsOf(data:unknown):Row[]{if(Array.isArray(data))return data as Row[];if(data&&typeof data==="object"){const d=data as {items?:unknown;data?:unknown};if(Array.isArray(d.items))return d.items as Row[];if(Array.isArray(d.data))return d.data as Row[];}return [];}
 function val(row:Row,...keys:string[]){for(const k of keys)if(row[k]!==undefined&&row[k]!==null&&row[k]!=="")return String(row[k]);return "—";}
 export default function EmployeeSelfServicePage({initialTab="attendance",initialRequestType="leave"}:{initialTab?:Tab;initialRequestType?:string}){
- const [tab,setTab]=useState<Tab>(initialTab);const [requestType,setRequestType]=useState(initialRequestType);const [request,setRequest]=useState({fromDate:"",toDate:"",reason:"",amount:""});const [geoError,setGeoError]=useState("");const client=useQueryClient();
+ const [tab,setTab]=useState<Tab>(initialTab);const [requestType,setRequestType]=useState(initialRequestType);const [request,setRequest]=useState({fromDate:"",toDate:"",reason:"",amount:""});const [geoError,setGeoError]=useState("");const [ticketForm,setTicketForm]=useState({subject:"",category:"access",priority:"normal",description:""});const [selectedTicketId,setSelectedTicketId]=useState<string|null>(null);const [ticketComment,setTicketComment]=useState("");const client=useQueryClient();
  useEffect(()=>{setTab(initialTab);setRequestType(initialRequestType);},[initialTab,initialRequestType]);
  const attendanceQuery=useQuery({queryKey:["my-attendance"],queryFn:async()=>{const r=await api.get("/attendance/me");return rowsOf(r.data);},enabled:tab==="attendance"});
  const requestsQuery=useQuery({queryKey:["my-requests",requestType],queryFn:async()=>{const r=await api.get(requestType==="claim"?"/expenses/me":"/leave/me");return rowsOf(r.data);},enabled:tab==="requests"});
  const payslipsQuery=useQuery({queryKey:["my-payslips"],queryFn:async()=>{const r=await api.get("/payroll/me");return rowsOf(r.data);},enabled:tab==="payslips"});
  const documentsQuery=useQuery({queryKey:["my-documents"],queryFn:async()=>{const r=await api.get("/documents/me");return rowsOf(r.data);},enabled:tab==="documents"});
- const attendanceMutation=useMutation({mutationFn:async(action:"CheckIn"|"CheckOut")=>new Promise<unknown>((resolve,reject)=>{if(!navigator.geolocation){reject(new Error("Location is not available on this device."));return;}navigator.geolocation.getCurrentPosition(async position=>{try{const response=await api.post("/attendance/events",{eventType:action,occurredAt:new Date().toISOString(),source:"Gps",idempotencyKey:crypto.randomUUID(),latitude:position.coords.latitude,longitude:position.coords.longitude,accuracyMeters:position.coords.accuracy});resolve(response.data);}catch(error){reject(error);}},error=>reject(error),{enableHighAccuracy:true,timeout:15000,maximumAge:0});}),onSuccess:()=>{setGeoError("");client.invalidateQueries({queryKey:["my-attendance"]});},onError:(error)=>setGeoError(error instanceof Error?error.message:"Location check-in failed.")});
+ const ticketsQuery=useQuery({queryKey:["my-support-tickets"],queryFn:async()=>{const r=await api.get("/support/tickets/me");return rowsOf(r.data);},enabled:tab==="tickets"});
+ const ticketDetail=useQuery({queryKey:["my-support-ticket",selectedTicketId],queryFn:async()=>{const r=await api.get(`/support/tickets/${encodeURIComponent(selectedTicketId!)}`);return r.data as Row;},enabled:tab==="tickets"&&Boolean(selectedTicketId)});
+ const createTicket=useMutation({mutationFn:async()=>{const validation=validateSupportTicketDraft(ticketForm);if(validation)throw new Error(validation);return api.post("/support/tickets",ticketForm);},onSuccess:async()=>{setTicketForm({subject:"",category:"access",priority:"normal",description:""});await client.invalidateQueries({queryKey:["my-support-tickets"]});}});
+const addTicketComment = useMutation({
+  mutationFn: async () => {
+    if (!selectedTicketId) {
+      throw new Error("Select a ticket.");
+    }
+
+    const validation = validateSupportComment(ticketComment);
+    if (validation) throw new Error(validation);
+
+    return api.post(
+      `/support/tickets/${encodeURIComponent(selectedTicketId)}/messages`,
+      {
+        body: ticketComment.trim(),
+        isInternal: false,
+      }
+    );
+  },
+  onSuccess: async () => {
+    setTicketComment("");
+
+    await Promise.all([
+      client.invalidateQueries({
+        queryKey: ["my-support-ticket", selectedTicketId],
+      }),
+      client.invalidateQueries({
+        queryKey: ["my-support-tickets"],
+      }),
+    ]);
+  },
+}); const attendanceMutation=useMutation({mutationFn:async(action:"CheckIn"|"CheckOut")=>new Promise<unknown>((resolve,reject)=>{if(!navigator.geolocation){reject(new Error("Location is not available on this device."));return;}navigator.geolocation.getCurrentPosition(async position=>{try{const response=await api.post("/attendance/events",{eventType:action,occurredAt:new Date().toISOString(),source:"Gps",idempotencyKey:crypto.randomUUID(),latitude:position.coords.latitude,longitude:position.coords.longitude,accuracyMeters:position.coords.accuracy});resolve(response.data);}catch(error){reject(error);}},error=>reject(error),{enableHighAccuracy:true,timeout:15000,maximumAge:0});}),onSuccess:()=>{setGeoError("");client.invalidateQueries({queryKey:["my-attendance"]});},onError:(error)=>setGeoError(error instanceof Error?error.message:"Location check-in failed.")});
  const requestMutation=useMutation({mutationFn:async()=>requestType==="claim"?api.post("/expenses",{amount:Number(request.amount),currency:"INR",description:request.reason}):api.post("/leave",{startDate:request.fromDate,endDate:request.toDate||request.fromDate,leaveType:"Annual",reason:request.reason}),onSuccess:async()=>{setRequest({fromDate:"",toDate:"",reason:"",amount:""});await client.invalidateQueries({queryKey:["my-requests"]});}});
  const downloadMutation=useMutation({mutationFn:async(id:string)=>api.get("/documents/"+encodeURIComponent(id),{responseType:"blob"}),onSuccess:(response,id)=>{const url=URL.createObjectURL(response.data);const a=document.createElement("a");a.href=url;a.download="employee-document-"+id;a.click();URL.revokeObjectURL(url);}});
  const attendanceRows=attendanceQuery.data??[];
@@ -44,7 +77,17 @@ export default function EmployeeSelfServicePage({initialTab="attendance",initial
  </div>}
  {tab==="payslips"&&<div className="employee-self-card"><h2>My payroll records</h2>{payslipsQuery.isLoading?<div className="platform-loading">Loading payroll…</div>:payslipsQuery.isError?<div className="hr-inline-error">Payroll records could not be loaded.</div>:<div className="hr-request-list">{(payslipsQuery.data??[]).map((p,i)=><article className="hr-request-row" key={String(p.id??i)}><div className="hr-request-main"><strong>{val(p,"year")} · {val(p,"month")}</strong><span>Net amount: {val(p,"netAmount")} {val(p,"currency")}</span><small>{val(p,"state")}</small></div></article>)}</div>}<div className="hr-policy-note">The backend currently returns payroll records as JSON. PDF payslip generation and download are not available yet.</div></div>}
  {tab==="documents"&&<div className="employee-self-card"><h2>My employee documents</h2>{documentsQuery.isLoading?<div className="platform-loading">Loading documents…</div>:documentsQuery.isError?<div className="hr-inline-error">Documents could not be loaded.</div>:<div className="hr-request-list">{(documentsQuery.data??[]).map((d,i)=><article className="hr-request-row" key={String(d.id??i)}><div className="hr-request-main"><strong>{val(d,"name")}</strong><span>{val(d,"contentType")} · {val(d,"sizeBytes")} bytes</span><small>{val(d,"createdAt")}</small></div><button className="module-create" disabled={downloadMutation.isPending} onClick={()=>downloadMutation.mutate(String(d.id))}><Download size={13}/> Download</button></article>)}</div>}{downloadMutation.isError&&<div className="hr-inline-error">Document download failed.</div>}</div>}
- {tab==="tickets"&&<div className="employee-self-card"><h2>Helpdesk</h2><p>The current backend does not expose employee support-ticket endpoints. This workspace will become available when that API is added.</p></div>}
+ {tab==="tickets"&&<div className="employee-self-card"><div className="employee-self-card-head"><div><h2>Employee helpdesk</h2><p>Raise a support request and follow the responses and resolution status.</p></div></div>
+ <form className="hr-form-grid" onSubmit={event=>{event.preventDefault();createTicket.mutate();}}>
+ <label>Subject<input required maxLength={160} value={ticketForm.subject} onChange={event=>setTicketForm(v=>({...v,subject:event.target.value}))}/></label>
+ <label>Category<select value={ticketForm.category} onChange={event=>setTicketForm(v=>({...v,category:event.target.value}))}><option value="access">Account & access</option><option value="attendance">Attendance</option><option value="payroll">Payroll</option><option value="device">Device or application</option><option value="workplace">Workplace</option><option value="other">Other</option></select></label>
+ <label>Priority<select value={ticketForm.priority} onChange={event=>setTicketForm(v=>({...v,priority:event.target.value}))}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+ <label className="hr-wide">Describe the issue<textarea required maxLength={5000} value={ticketForm.description} onChange={event=>setTicketForm(v=>({...v,description:event.target.value}))}/></label>
+ <div className="hr-form-actions"><button className="module-create" disabled={createTicket.isPending}>{createTicket.isPending?"Submitting…":"Submit support request"}</button></div></form>
+ {createTicket.isError&&<div className="hr-inline-error">The support request could not be submitted. Check the support service and try again.</div>}
+ {selectedTicketId&&<div className="employee-self-card"><button className="module-refresh" onClick={()=>setSelectedTicketId(null)}>← Back to my tickets</button>{ticketDetail.isLoading?<p>Loading ticket…</p>:ticketDetail.isError?<div className="hr-inline-error">Ticket details could not be loaded.</div>:<><h3>{val(ticketDetail.data??{},"ticketNumber","subject","id")}</h3><p>{val(ticketDetail.data??{},"description","message")}</p><span className="attendance-status pending">{val(ticketDetail.data??{},"status","state")}</span>{rowsOf(ticketDetail.data?.messages).map((comment,index)=><article className="hr-request-row" key={String(comment.id??index)}><div className="hr-request-main"><strong>{val(comment,"authorName","createdBy")}</strong><span>{val(comment,"message","body")}</span><small>{val(comment,"createdAt")}</small></div></article>)}<form className="hr-form-grid" onSubmit={event=>{event.preventDefault();addTicketComment.mutate();}}><label className="hr-wide">Reply<textarea required value={ticketComment} onChange={event=>setTicketComment(event.target.value)}/></label><div className="hr-form-actions"><button className="module-create" disabled={addTicketComment.isPending||!ticketComment.trim()}>Send reply</button></div></form>{addTicketComment.isError&&<div className="hr-inline-error">Reply could not be sent.</div>}</>}</div>}
+ <h3 className="hr-list-title">My support requests</h3>{ticketsQuery.isLoading?<div className="platform-loading">Loading tickets…</div>:ticketsQuery.isError?<div className="hr-inline-error">Your support tickets could not be loaded.</div>:<div className="hr-request-list">{(ticketsQuery.data??[]).map((ticket,index)=><button type="button" className="hr-request-row" key={String(ticket.id??index)} onClick={()=>setSelectedTicketId(String(ticket.id))}><div className="hr-request-main"><strong>{val(ticket,"ticketNumber","subject","id")}</strong><span>{val(ticket,"subject","description")}</span><small>{val(ticket,"updatedAt","createdAt")}</small></div><span className="attendance-status pending">{val(ticket,"status","state")}</span></button>)}</div>}
+ <div className="hr-policy-note">Ticket visibility is limited to the authenticated employee. The server must enforce ownership, tenant scope and permitted status transitions.</div></div>}
  <div className="employee-self-footer"><ShieldCheck size={14}/> Your data is private to your authenticated employee account and company policy.</div>
  </section>;
 }

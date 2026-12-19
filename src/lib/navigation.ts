@@ -1,3 +1,4 @@
+import { api } from "./api";
 import type { NavigationItem, UserRole } from "../types";
 
 // Navigation is intentionally loaded from the API at runtime. This local registry
@@ -20,7 +21,6 @@ export const roleFallbackModules: Partial<Record<UserRole, string[]>> = {
 };
 
 export async function getNavigation(): Promise<NavigationResponse> {
-  const { api } = await import("./api");
   try {
     const response = await api.get<NavigationResponse>("/identity/me/navigation");
     return response.data;

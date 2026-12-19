@@ -1,0 +1,71 @@
+
+# Stage 9 — Documents and Payroll API Contract
+
+This contract describes the frontend requirements for the next backend implementation. It does not claim that these endpoints already exist.
+
+## Existing frontend routes currently used
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/employees` | HR employee selector |
+| GET | `/employees/{employeeId}/documents` | Employee document list |
+| POST | `/employees/{employeeId}/documents` | Upload a file as multipart form data |
+| GET | `/documents/{documentId}` | Download a document |
+| GET | `/documents/me` | Employee's own document list |
+| GET | `/payroll` | Payroll register |
+| POST | `/payroll` | Create a draft payroll record |
+| POST | `/payroll/{payrollId}/publish` | Publish a payroll record |
+| GET | `/payroll/me` | Employee's own payroll records |
+
+The existing payroll create request accepts `employeeId`, `year`, `month`, `grossAmount`, `deductionAmount`, `currency` and `reference`. The current client preview is gross less deductions only.
+
+## Employee document lifecycle extensions required
+
+Recommended endpoints:
+
+- `GET /employees/{employeeId}/documents?status=&category=&expiresBefore=`
+- `POST /employees/{employeeId}/documents` — multipart file plus metadata (`category`, `documentType`, `issuedAt`, `expiresAt`, `retentionClass`).
+- `GET /documents/{documentId}`
+- `GET /documents/{documentId}/audit`
+- `POST /documents/{documentId}/review` — approve/reject with mandatory reason.
+- `POST /documents/{documentId}/acknowledgements` — employee acknowledgement with document version/hash and timestamp.
+- `POST /documents/{documentId}/signature-requests` — initiate configured provider workflow; never represent a typed name or checkbox as a legally valid e-signature.
+- `GET /documents/{documentId}/signature-status`
+- `POST /documents/{documentId}/retention-actions` — policy-controlled archive/delete request, with legal-hold checks.
+- `GET /documents/me` — employee's own records and pending acknowledgements.
+
+Document metadata should include `id`, `tenantId`, `branchId`, `employeeId`, `name`, `category`, `contentType`, `sizeBytes`, `sha256`, `version`, `reviewStatus`, `issuedAt`, `expiresAt`, `acknowledgementStatus`, `acknowledgedAt`, `signatureStatus`, `retentionUntil`, `createdAt`, and audit actor identifiers. Tenant and branch scope must be derived/validated server-side. Downloads must authorize every request and use short-lived access or streamed responses; do not expose storage keys.
+
+## Payroll extensions required
+
+Recommended endpoints:
+
+- `GET /payroll/periods`
+- `POST /payroll/periods` — create a period with date range and currency.
+- `POST /payroll/periods/{periodId}/lock`
+- `POST /payroll/periods/{periodId}/reopen` — privileged, reasoned and audited.
+- `GET /payroll?periodId=&employeeId=&state=`
+- `POST /payroll/{payrollId}/calculate` — server-side calculation using versioned statutory rules.
+- `GET /payroll/{payrollId}`
+- `GET /payroll/{payrollId}/payslip` — authorized PDF download.
+- `GET /payroll/exports?periodId=&format=csv|xlsx`
+
+Payroll records should contain itemized earnings and deductions, employer contributions, employee contributions, tax bases, exemptions, rule-set version, calculation timestamp, approval history, publication timestamp and payslip version. The server must calculate and validate all statutory amounts. The browser must never be the authority for EPF, ESI, professional tax, TDS or other statutory calculations.
+
+## Suggested item structures
+
+- Earnings: `code`, `label`, `amount`, `taxable`, `recurring`.
+- Deductions: `code`, `label`, `amount`, `statutory`, `employeeContribution`.
+- Employer contributions: `code`, `label`, `amount`, `statutory`.
+- Payslip: `id`, `payrollId`, `employeeId`, `periodId`, `version`, `publishedAt`, `downloadAvailable`.
+
+## Security and correctness requirements
+
+- Enforce tenant, branch, employee and role authorization on every endpoint.
+- Finance/HR permissions must be distinct from employee self-service access.
+- Require idempotency keys for upload, acknowledgement, signature initiation, payroll calculation and publication where retries could duplicate effects.
+- Audit all document access, review, acknowledgement, signing, retention, payroll calculation, approval, locking, reopening and publication events.
+- Encrypt stored files and sensitive payroll data; validate file signatures, size, malware scan status and allowed formats server-side.
+- Apply retention schedules, legal holds, access logging, export controls and privacy/deletion workflows.
+- Never expose payroll data across employees, branches or tenants.
+- All monetary calculations use decimal precision and currency-specific rounding on the server.
