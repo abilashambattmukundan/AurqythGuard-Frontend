@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, RefreshCw, ShieldCheck, Upload, Wallet, CheckCircle2 } from "lucide-react";
 import { api } from "../../lib/api";
 import { documentExpiryLabel, documentLifecycleLabel, validateEmployeeDocument } from "./documentPolicy";
-import { calculateNetPay, formatPayrollPeriod, validatePayrollDraft } from "./payrollPolicy";
+import { formatPayrollPeriod, validatePayrollDraft } from "./payrollPolicy";
 
 type Row = Record<string, unknown>;
 type Tab = "documents" | "payroll";
@@ -39,7 +39,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
   const [documentError, setDocumentError] = useState("");
   const [draft, setDraft] = useState({
     employeeId: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1),
-    grossAmount: "", deductionAmount: "0", currency: "INR", reference: "",
+    monthlyBasic: "", paidDays: "26", payableDays: "26", currency: "INR", reference: "",
   });
   const [periodFilter, setPeriodFilter] = useState(String(new Date().getFullYear()));
   const client = useQueryClient();
@@ -56,7 +56,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
   });
   const payrollQuery = useQuery({
     queryKey: ["documents-payroll-records"],
-    queryFn: async () => rowsOf((await api.get("/payroll")).data),
+    queryFn: async () => rowsOf((await api.get("/payroll", { params: { year: periodFilter ? Number(periodFilter) : undefined, page: 1, pageSize: 100 } })).data),
     enabled: tab === "payroll",
   });
 
@@ -84,15 +84,16 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     mutationFn: async () => {
       const payload = {
         employeeId: draft.employeeId, year: Number(draft.year), month: Number(draft.month),
-        grossAmount: Number(draft.grossAmount), deductionAmount: Number(draft.deductionAmount),
-        currency: draft.currency.trim().toUpperCase(), reference: draft.reference.trim(),
+        monthlyBasic: Number(draft.monthlyBasic), paidDays: Number(draft.paidDays),
+        payableDays: Number(draft.payableDays), currency: draft.currency.trim().toUpperCase(),
+        reference: draft.reference.trim(), components: [],
       };
       const error = validatePayrollDraft(payload);
       if (error) throw new Error(error);
-      return api.post("/payroll", payload);
+      return api.post("/payroll/calculate", payload);
     },
     onSuccess: async () => {
-      setDraft((current) => ({ ...current, employeeId: "", grossAmount: "", deductionAmount: "0", reference: "" }));
+      setDraft((current) => ({ ...current, employeeId: "", monthlyBasic: "", reference: "" }));
       await client.invalidateQueries({ queryKey: ["documents-payroll-records"] });
     },
   });
@@ -105,7 +106,6 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     const year = String(row.year ?? "");
     return !periodFilter.trim() || year.includes(periodFilter.trim());
   }), [payrollQuery.data, periodFilter]);
-  const netPreview = calculateNetPay(Number(draft.grossAmount), Number(draft.deductionAmount));
 
   return <section className="module-workspace">
     <div className="module-heading">
@@ -157,7 +157,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     </div>}
 
     {tab === "payroll" && <div className="hr-panel">
-      <div className="hr-panel-heading"><div><h2>Payroll periods & records</h2><p>Create and publish payroll records using the current payroll API. Net pay preview is a simple gross-minus-deductions calculation, not statutory tax computation.</p></div></div>
+      <div className="hr-panel-heading"><div><h2>Payroll periods & records</h2><p>Calculate payroll drafts on the server, review the immutable calculation snapshot, then publish approved records.</p></div></div>
       <form className="hr-form-grid" onSubmit={(event) => { event.preventDefault(); createPayrollMutation.mutate(); }}>
         <label>Employee
           <select required value={draft.employeeId} onChange={(event) => setDraft((current) => ({ ...current, employeeId: event.target.value }))}>
@@ -167,13 +167,14 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
         </label>
         <label>Payroll year<input type="number" min="2000" max="2200" required value={draft.year} onChange={(event) => setDraft((current) => ({ ...current, year: event.target.value }))}/></label>
         <label>Payroll month<input type="number" min="1" max="12" required value={draft.month} onChange={(event) => setDraft((current) => ({ ...current, month: event.target.value }))}/></label>
-        <label>Gross earnings<input type="number" min="0.01" step="0.01" required value={draft.grossAmount} onChange={(event) => setDraft((current) => ({ ...current, grossAmount: event.target.value }))}/></label>
-        <label>Total deductions<input type="number" min="0" step="0.01" required value={draft.deductionAmount} onChange={(event) => setDraft((current) => ({ ...current, deductionAmount: event.target.value }))}/></label>
+        <label>Monthly basic pay<input type="number" min="0.01" step="0.01" required value={draft.monthlyBasic} onChange={(event) => setDraft((current) => ({ ...current, monthlyBasic: event.target.value }))}/></label>
+        <label>Paid days<input type="number" min="0" step="1" required value={draft.paidDays} onChange={(event) => setDraft((current) => ({ ...current, paidDays: event.target.value }))}/></label>
+        <label>Payable days<input type="number" min="1" step="1" required value={draft.payableDays} onChange={(event) => setDraft((current) => ({ ...current, payableDays: event.target.value }))}/></label>
         <label>Currency<input maxLength={3} required value={draft.currency} onChange={(event) => setDraft((current) => ({ ...current, currency: event.target.value.toUpperCase() }))}/></label>
         <label>Payroll reference<input required maxLength={100} value={draft.reference} onChange={(event) => setDraft((current) => ({ ...current, reference: event.target.value }))}/></label>
         <div className="hr-form-actions"><button className="module-create" disabled={createPayrollMutation.isPending}>{createPayrollMutation.isPending ? "Creating…" : "Create payroll draft"}</button></div>
       </form>
-      <div className="hr-policy-note">Estimated net pay preview: <strong>{draft.currency || "INR"} {netPreview.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>. This preview is not an official payslip or statutory calculation.</div>
+      <div className="hr-policy-note">The backend calculates prorated basic pay, earnings, employee deductions, employer contributions and net pay. This draft currently uses basic pay only; configure approved payroll components before relying on statutory outputs.</div>
       {createPayrollMutation.isError && <p className="module-form-error">{createPayrollMutation.error instanceof Error ? createPayrollMutation.error.message : "Payroll draft could not be created."}</p>}
       <div className="hr-panel-heading" style={{ marginTop: 24 }}><div><h2>Payroll register</h2><p>Filter payroll records by year and publish draft records after review.</p></div><label>Year<input value={periodFilter} inputMode="numeric" maxLength={4} onChange={(event) => setPeriodFilter(event.target.value.replace(/\D/g, ""))}/></label></div>
       {payrollQuery.isLoading ? <div className="platform-loading">Loading payroll records…</div>
@@ -195,7 +196,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
           </article>;
         })}</div>}
       {publishMutation.isError && <p className="module-form-error">Payroll could not be published. Check the record state and permission.</p>}
-      <div className="hr-policy-note">Current API support: create draft payroll record, list records and publish. Detailed earning/deduction components, payroll period locking, approval chains, statutory tax/EPF/ESI/PT/TDS calculations, downloadable payslips and payroll exports require backend implementation. Do not treat the preview as a statutory calculation.</div>
+      <div className="hr-policy-note">Payroll amounts are calculated server-side and the calculation snapshot is retained with the draft. Statutory rates and applicability remain tenant-configured inputs and must be reviewed against current legal requirements. Approval chains, period locking, payslip generation and exports remain separate release items.</div>
     </div>}
   </section>;
 }
