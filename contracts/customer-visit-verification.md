@@ -1,79 +1,64 @@
 # Customer visit verification API contract
 
-This is the frontend/backend contract introduced by the customer visit verification workflow. The endpoints are not assumed to exist in the current backend; they must be implemented and tested during the backend phase before this workflow can be used in production.
+All routes are relative to `/api/v1`. The backend derives tenant and customer identity from the authenticated principal and validates visit ownership server-side.
 
-All routes are relative to `/api/v1` and require an authenticated customer session authorized for the requested visit. The server must derive tenant and customer identity from the authenticated principal, never from client-supplied tenant identifiers.
+## Employee issues a QR challenge
 
-## Request an OTP
+`POST /customers/{customerId}/verification/qr`
 
-`POST /customer/visits/{visitId}/verification-challenges`
+Permission: `customer.verify` (plus tenant and branch access).
 
 Request:
 
 ```json
-{ "method": "email" }
+{ "visitId": "visit-guid" }
 ```
-
-`method` is `email` or `sms`.
 
 Response:
 
 ```json
 {
-  "challengeId": "opaque-single-use-id",
-  "maskedDestination": "a***@example.com",
-  "expiresAt": "2026-12-18T12:00:00Z"
+  "challengeId": "challenge-guid",
+  "visitId": "visit-guid",
+  "token": "short-lived-random-secret",
+  "expiresAt": "2026-12-18T12:05:00Z"
 }
 ```
 
-The server sends the code only to a previously verified contact method and must never return the OTP itself.
+The employee portal serializes the response as a compact JSON payload containing exactly `challengeId`, `visitId` and `token`. The token is a short-lived bearer secret and must be shared only with the intended customer through a private channel. Current React issuer provides a copyable payload; a bundled QR encoder and rendered QR image are still required before camera-based scanning can be used end-to-end.
 
-## Request a QR challenge
+## Customer confirms a QR challenge
 
-`POST /customer/visits/{visitId}/verification-challenges/qr`
+`POST /customer/visits/{visitId}/verification/confirm-qr`
 
-Response:
-
-```json
-{
-  "challengeId": "opaque-single-use-id",
-  "qrCodeDataUrl": "data:image/png;base64,...",
-  "expiresAt": "2026-12-18T12:00:00Z"
-}
-```
-
-The QR image must encode a short-lived, signed, opaque challenge. It must be purpose-bound to this visit, tenant and customer, expire quickly, and be redeemable only once. It must not encode personal data, an access token, or a reusable visit identifier. The server must validate and consume the challenge atomically when scanned by the authorized field application.
-
-## Confirm using OTP
-
-`POST /customer/visits/{visitId}/verification-challenges/{challengeId}/confirm`
-
-Request:
+Requires an authenticated customer session. Request:
 
 ```json
-{ "code": "123456" }
+{ "challengeId": "challenge-guid", "token": "short-lived-random-secret" }
 ```
 
-The server validates the challenge purpose, visit/customer/tenant binding, expiry, attempt limit and one-time state, then atomically confirms the visit and writes an audit event. Invalid or expired codes must not change visit state.
+The server checks tenant, customer, visit, challenge method, HMAC verifier and expiry. It consumes the challenge once, writes an audit event and returns `verified`, `customerId`, `visitId` and `verifiedAt`. Verification does not itself mark the visit completed.
+
+## Customer requests and confirms an OTP
+
+`POST /customer/visits/{visitId}/verification/otp`
+
+Request: `{ "channel": "email" }` or `{ "channel": "sms" }`.
+
+`POST /customer/visits/{visitId}/verification/confirm-otp`
+
+Request: `{ "challengeId": "challenge-guid", "code": "123456" }`.
+
+The challenge is tenant/customer/visit-scoped, rate-limited, expires automatically and is single-use. OTP delivery is queued through the protected notification outbox. Successful verification does not itself mark the visit completed.
 
 ## Security and behavior requirements
 
-- Rate-limit challenge creation and verification by customer, visit, contact destination and source context.
-- Store only a secure verifier/hash of the OTP; never log OTPs or QR payloads.
-- Enforce a short expiry and bounded verification attempts; invalidate previous active challenges according to server policy.
-- Make successful redemption atomic and idempotent only for the same consumed challenge; reject replay and cross-visit use.
-- Return structured validation errors without exposing whether unrelated customer accounts or contact details exist.
-- Audit challenge issue, delivery outcome, failed attempt, successful verification and replay rejection without recording secrets.
-- Do not treat frontend timers, local state or QR image visibility as proof of verification. The backend is authoritative.
-
-## Read QR challenge status
-
-`GET /customer/visits/{visitId}/verification-challenges/{challengeId}`
-
-Response:
-
-```json
-{ "status": "pending" }
-```
-
-`status` is `pending`, `consumed`, `expired` or `revoked`. The customer portal polls this endpoint while a QR challenge is active and refreshes the visit history only after the server reports `consumed`.
+- Never accept tenant or customer identity from client-supplied fields.
+- Enforce tenant, customer, visit and branch ownership for challenge issuance and confirmation.
+- Store only keyed HMAC verifiers for QR tokens and OTP codes.
+- Expire QR challenges after five minutes and OTP challenges after ten minutes.
+- Revoke previous pending challenges when a replacement is issued.
+- Consume successful challenges atomically and reject replay.
+- Audit issue and successful confirmation without recording the secret.
+- Do not treat client-side timers, camera state or clipboard contents as proof of verification.
+- The backend is authoritative; only server confirmation can report success.
