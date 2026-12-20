@@ -18,7 +18,7 @@ describe("platform administration draft validation", () => {
     expect(validatePlatformDraft("Plans & features", {
       code: "PRO", name: "Pro", currency: "INR", monthlyPrice: "10", annualPrice: "100",
       maxEmployees: "10", maxBranches: "2", trialDays: "14", features: " "
-    })).toContain("feature key");
+    })).toContain("features is required");
   });
   it("does not expose unsupported subscription mutations in the admin policy", () => {
     expect(validatePlatformDraft("Subscriptions", {})).toBeNull();
