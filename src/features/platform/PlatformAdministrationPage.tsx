@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertCircle, BadgeCheck, Building2, CreditCard, Database, FileText, Plus, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
-import { api } from "../../lib/api";
+import { platformApi } from "../../lib/platformApi";
 import { platformSections, type PlatformSectionKey, validatePlatformDraft } from "./platformPolicy";
 
 type Row = Record<string, unknown>;
@@ -56,26 +56,26 @@ export default function PlatformAdministrationPage({ activeSection }: { activeSe
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
   const [reviewValues, setReviewValues] = useState({ tenantCode: "", branchName: "Main Branch", branchCode: "MAIN", timeZoneId: "Asia/Kolkata", employeeCode: "OWNER-001", reason: "" });
   const queryKey = ["platform-admin", resource.endpoint];
-  const query = useQuery({ queryKey, queryFn: async () => rowsOf((await api.get(resource.endpoint)).data), retry: false });
+  const query = useQuery({ queryKey, queryFn: async () => rowsOf((await platformApi.get(resource.endpoint)).data), retry: false });
   const filtered = useMemo(() => (query.data ?? []).filter((row) => JSON.stringify(row).toLowerCase().includes(search.toLowerCase())), [query.data, search]);
   const create = useMutation({
-    mutationFn: async (payload: Record<string, unknown>) => api.post(resource.endpoint, payload),
+    mutationFn: async (payload: Record<string, unknown>) => platformApi.post(resource.endpoint, payload),
     onSuccess: async () => { setFormOpen(false); setValues({}); setFeedback("The server accepted the request."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
     onError: () => { setErrorMessage("The request was rejected or the platform service is unavailable. No local changes were applied."); },
   });
   const tenantStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => api.patch(`/platform/tenants/${encodeURIComponent(id)}/status`, { status }),
+    mutationFn: async ({ id, status }: { id: string; status: string }) => platformApi.patch(`/platform/tenants/${encodeURIComponent(id)}/status`, { status }),
     onSuccess: async () => { setFeedback("Tenant status updated by the server."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
     onError: () => setErrorMessage("Tenant status could not be changed. Verify platform permissions and the tenant service."),
   });
   const subscriptionStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => api.patch(`/platform/subscriptions/${encodeURIComponent(id)}/status`, { status }),
+    mutationFn: async ({ id, status }: { id: string; status: string }) => platformApi.patch(`/platform/subscriptions/${encodeURIComponent(id)}/status`, { status }),
     onSuccess: async () => { setFeedback("Subscription status updated by the server."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
     onError: () => setErrorMessage("Subscription status could not be changed. Verify platform permissions and the billing service."),
   });
 
   const approveApplication = useMutation({
-    mutationFn: async () => api.post(`/platform/onboarding/applications/${encodeURIComponent(selectedApplicationId)}/approve`, {
+    mutationFn: async () => platformApi.post(`/platform/onboarding/applications/${encodeURIComponent(selectedApplicationId)}/approve`, {
       tenantCode: reviewValues.tenantCode.trim(),
       branchName: reviewValues.branchName.trim(),
       branchCode: reviewValues.branchCode.trim(),
@@ -86,7 +86,7 @@ export default function PlatformAdministrationPage({ activeSection }: { activeSe
     onError: () => setErrorMessage("Approval failed. Verify the owner's Microsoft identity, tenant code uniqueness and platform service health."),
   });
   const rejectApplication = useMutation({
-    mutationFn: async () => api.post(`/platform/onboarding/applications/${encodeURIComponent(selectedApplicationId)}/reject`, { reason: reviewValues.reason.trim() }),
+    mutationFn: async () => platformApi.post(`/platform/onboarding/applications/${encodeURIComponent(selectedApplicationId)}/reject`, { reason: reviewValues.reason.trim() }),
     onSuccess: async () => { setReviewOpen(false); setFeedback("Application rejected and the decision was recorded."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
     onError: () => setErrorMessage("The application could not be rejected. It may already have been reviewed."),
   });
