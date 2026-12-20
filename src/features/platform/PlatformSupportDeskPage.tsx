@@ -62,7 +62,8 @@ export default function PlatformSupportDeskPage() {
   });
 
   const ticket = detail.data?.ticket;
-  const totalPages = Math.max(1, Math.ceil((queue.data?.total ?? 0) / pageSize));
+  const queueData = queue.data;
+  const totalPages = Math.max(1, Math.ceil((queueData?.total ?? 0) / pageSize));
 
   if (selectedId) {
     return (
@@ -152,18 +153,18 @@ export default function PlatformSupportDeskPage() {
           <option value="Low">Low</option>
         </select>
       </div>
-      {queue.isLoading ? <div className="module-skeleton"><i /><i /><i /></div> : queue.isError ? (
+      {queue.isLoading ? <div className="module-skeleton"><i /><i /><i /></div> : queue.isError || !queueData ? (
         <div className="module-empty">
           <h2>Platform support queue unavailable</h2>
           <p>Check Entra platform administrator access, backend deployment and migration 023. No sample tickets are displayed.</p>
           <button className="module-refresh" onClick={() => queue.refetch()}>Retry</button>
         </div>
-      ) : queue.data.items.length === 0 ? (
+      ) : queueData.items.length === 0 ? (
         <div className="module-empty"><LifeBuoy size={22} /><h2>No matching support tickets</h2><p>Tickets appear here when tenant support requests are created.</p></div>
       ) : (
         <>
           <div className="investigation-queue">
-            {queue.data.items.map((item) => (
+            {queueData.items.map((item) => (
               <button className="investigation-case-row" key={item.id} onClick={() => setSelectedId(item.id)}>
                 <div className="investigation-case-icon"><LifeBuoy size={17} /></div>
                 <div>
@@ -176,7 +177,7 @@ export default function PlatformSupportDeskPage() {
             ))}
           </div>
           <div className="module-toolbar">
-            <span>Showing {queue.data.items.length} of {queue.data.total} tickets · Page {page} of {totalPages}</span>
+            <span>Showing {queueData.items.length} of {queueData.total} tickets · Page {page} of {totalPages}</span>
             <div>
               <button className="module-refresh" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
               <button className="module-refresh" disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>Next</button>
