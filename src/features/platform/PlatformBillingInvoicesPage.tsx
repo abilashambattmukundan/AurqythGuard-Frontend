@@ -109,7 +109,7 @@ export default function PlatformBillingInvoicesPage() {
       <div className="platform-admin-modal">
         <header><div><span>INVOICE DETAIL</span><h2>{selected.invoiceNumber}</h2></div><button className="icon-button" onClick={() => setSelected(null)} aria-label="Close"><X size={18}/></button></header>
         <div className="platform-admin-detail-grid"><div><span>Tenant</span><strong>{selected.tenantName}</strong></div><div><span>Status</span><strong>{selected.status}</strong></div><div><span>Subtotal</span><strong>{money(selected.subtotal, selected.currency)}</strong></div><div><span>Tax</span><strong>{money(selected.taxAmount, selected.currency)}</strong></div><div><span>Total</span><strong>{money(selected.total, selected.currency)}</strong></div><div><span>Paid</span><strong>{money(selected.paidAmount, selected.currency)}</strong></div><div><span>Outstanding</span><strong>{money(selected.outstandingAmount, selected.currency)}</strong></div><div><span>Due</span><strong>{date(selected.dueAt)}</strong></div></div>
-        <p className="hr-policy-note">Payment processing is not enabled in this release. Invoice balances change only when a verified payment-provider integration records a captured payment.</p>
+        <p className="hr-policy-note">Razorpay checkout is available to authorized tenant billing users. Invoice balances change only after server-side signature verification and a captured-payment status check.</p>
         <div className="platform-admin-modal-actions"><button className="platform-admin-secondary" onClick={() => setSelected(null)}>Close</button></div>
       </div>
     </div>}
