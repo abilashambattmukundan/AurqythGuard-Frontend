@@ -70,7 +70,7 @@ export default function PlatformSupportDeskPage() {
         <button className="module-refresh" onClick={() => setSelectedId(null)}>
           <ArrowLeft size={14} /> Back to platform support queue
         </button>
-        {detail.isLoading ? <div className="module-skeleton"><i /><i /><i /></div> : detail.isError || !ticket ? (
+        {detail.isLoading ? <div className="module-skeleton"><i /><i /><i /></div> : detail.isError || !detail.data || !ticket ? (
           <div className="module-empty">
             <h2>Ticket details unavailable</h2>
             <p>The platform support API did not return this ticket.</p>
