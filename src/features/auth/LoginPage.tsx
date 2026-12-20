@@ -69,7 +69,8 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
           <button className="auth-submit" disabled={loading}>{loading?"Signing in…":"Sign in securely"} <ArrowRight size={16}/></button>
         </form>
         <div className="auth-secure"><ShieldCheck size={14}/> Protected sign-in · Your organisation controls access</div>
-      </section>
+      </section>}
+      <button type="button" className="text-link auth-mode-toggle" onClick={() => { setCustomerMode(value => !value); setError(""); }}>{customerMode ? "Employee or administrator sign in" : "Customer? Access your business portal"}</button>
     </div>
     <footer className="auth-footer"><span>© 2026 AurqythGuard</span><span>Secure field operations platform</span></footer>
   </main>;
