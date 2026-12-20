@@ -6,7 +6,6 @@ import { isValidOtp, parseCustomerQrPayload } from "./verificationPolicy";
 
 type DeliveryMethod = "email" | "sms";
 type Challenge = { challengeId: string; maskedDestination: string; expiresAt: string; channel: DeliveryMethod };
-type QrPayload = { challengeId: string; visitId: string; token: string };
 type BarcodeDetectorLike = { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> };
 type BarcodeDetectorConstructor = new (options?: { formats: string[] }) => BarcodeDetectorLike;
 
