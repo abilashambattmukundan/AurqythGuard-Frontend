@@ -61,7 +61,7 @@ export default function PlatformBillingInvoicesPage() {
   return <section className="platform-admin-page">
     <header className="platform-admin-heading">
       <div><div className="platform-kicker"><FileText size={14}/> BILLING & RECONCILIATION</div><h1>Invoices<em>.</em></h1><p>Issue and review subscription invoices. Payment collection and tax calculation are handled separately.</p></div>
-      <div className="platform-admin-heading-actions">
+      <div className="module-heading-actions">
         <button className="platform-admin-secondary" onClick={refresh} disabled={invoices.isFetching || tenants.isFetching}><RefreshCw size={14}/> Refresh</button>
         <button className="platform-admin-primary" onClick={() => { setError(""); setFeedback(""); setShowCreate(true); }}><Plus size={14}/> Issue invoice</button>
       </div>
@@ -90,7 +90,7 @@ export default function PlatformBillingInvoicesPage() {
       </tbody></table></div>
     </>}
 
-    {showCreate && <div className="platform-admin-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}>
+    {showCreate && <div className="module-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}>
       <form className="platform-admin-modal" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
         <header><div><span>NEW BILLING RECORD</span><h2>Issue subscription invoice</h2></div><button type="button" className="icon-button" onClick={() => setShowCreate(false)} aria-label="Close"><X size={18}/></button></header>
         <div className="platform-admin-form-grid">
@@ -105,7 +105,7 @@ export default function PlatformBillingInvoicesPage() {
       </form>
     </div>}
 
-    {selected && <div className="platform-admin-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+    {selected && <div className="module-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
       <div className="platform-admin-modal">
         <header><div><span>INVOICE DETAIL</span><h2>{selected.invoiceNumber}</h2></div><button className="icon-button" onClick={() => setSelected(null)} aria-label="Close"><X size={18}/></button></header>
         <div className="platform-admin-detail-grid"><div><span>Tenant</span><strong>{selected.tenantName}</strong></div><div><span>Status</span><strong>{selected.status}</strong></div><div><span>Subtotal</span><strong>{money(selected.subtotal, selected.currency)}</strong></div><div><span>Tax</span><strong>{money(selected.taxAmount, selected.currency)}</strong></div><div><span>Total</span><strong>{money(selected.total, selected.currency)}</strong></div><div><span>Paid</span><strong>{money(selected.paidAmount, selected.currency)}</strong></div><div><span>Outstanding</span><strong>{money(selected.outstandingAmount, selected.currency)}</strong></div><div><span>Due</span><strong>{date(selected.dueAt)}</strong></div></div>
