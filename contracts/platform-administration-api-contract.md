@@ -8,6 +8,15 @@ All routes are relative to `/api/v1` and require an authenticated `FieldGuard Su
 - `POST /platform/tenants` — register tenant: `{ name, slug, adminEmail, region }`.
 - `PATCH /platform/tenants/{tenantId}/status` — `{ status: "active" | "suspended" }`; require reason, audit event and safe lifecycle transition server-side.
 
+
+## Company onboarding review
+
+- GET /platform/onboarding/applications — paginated platform-admin queue. Rows include company and owner details, plan and billing cycle, ownerVerified, status and creation time.
+- POST /platform/onboarding/applications/{applicationId}/approve — { tenantCode, branchName, branchCode, timeZoneId, employeeCode }. Backend must require verified Entra owner identity and atomically create tenant, branch, owner identity binding, owner role/permissions and subscription.
+- POST /platform/onboarding/applications/{applicationId}/reject — { reason }. Backend must allow only pending applications and audit the decision.
+
+Approval is disabled in the browser until ownerVerified === true; this is a usability cue only. The backend must enforce the identity and platform-admin checks independently.
+
 ## Plans and entitlements
 
 - `GET /platform/plans` — list plans and feature entitlements.

@@ -3,8 +3,6 @@ export interface ReportFilters {
   from: string;
   to: string;
   branchId: string;
-  employeeId: string;
-  departmentId: string;
 }
 
 export function validateReportFilters(filters: ReportFilters): string | null {

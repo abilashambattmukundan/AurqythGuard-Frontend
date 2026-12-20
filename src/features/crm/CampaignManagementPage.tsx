@@ -5,51 +5,21 @@ import { api } from "../../lib/api";
 
 type CampaignStatus = "Draft" | "Scheduled" | "Active" | "Paused" | "Completed" | "Cancelled";
 type Campaign = {
-  id: string;
-  name: string;
-  objective: string;
-  description?: string | null;
-  status: CampaignStatus;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  territoryId?: string | null;
-  ownerEmployeeId?: string | null;
-  budgetAmount?: number | null;
-  currency?: string | null;
-};
-type AutomationRule = {
-  id: string;
-  name: string;
-  trigger: string;
-  action: string;
-  enabled: boolean;
+  id: string; name: string; channel: "Email" | "Sms"; subject: string; status: CampaignStatus;
+  branchId?: string | null; targetLeadStatus?: string | null; scheduledAt?: string | null;
+  activatedAt?: string | null; completedAt?: string | null; createdAt?: string;
 };
 type CampaignForm = {
-  name: string;
-  objective: string;
-  description: string;
-  startsAt: string;
-  endsAt: string;
-  territoryId: string;
-  ownerEmployeeId: string;
-  budgetAmount: string;
-  currency: string;
+  name: string; channel: "Email" | "Sms"; subject: string; body: string;
+  branchId: string; targetLeadStatus: string; scheduledAt: string;
 };
-
-const emptyForm: CampaignForm = {
-  name: "", objective: "Customer acquisition", description: "", startsAt: "", endsAt: "",
-  territoryId: "", ownerEmployeeId: "", budgetAmount: "", currency: "INR",
-};
+const emptyForm: CampaignForm = { name: "", channel: "Email", subject: "", body: "", branchId: "", targetLeadStatus: "", scheduledAt: "" };
 const statuses: CampaignStatus[] = ["Draft", "Scheduled", "Active", "Paused", "Completed", "Cancelled"];
-
-function unwrapItems<T>(value: unknown): T[] {
+function itemsOf<T>(value: unknown): T[] {
   if (Array.isArray(value)) return value as T[];
-  if (value && typeof value === "object" && Array.isArray((value as { items?: unknown }).items)) {
-    return (value as { items: T[] }).items;
-  }
+  if (value && typeof value === "object" && Array.isArray((value as { items?: unknown }).items)) return (value as { items: T[] }).items;
   return [];
 }
-
 function errorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === "object" && "response" in error) {
     const response = (error as { response?: { data?: { detail?: string; message?: string } } }).response;
@@ -57,135 +27,79 @@ function errorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
-
 export default function CampaignManagementPage() {
   const [form, setForm] = useState<CampaignForm>(emptyForm);
   const [showForm, setShowForm] = useState(false);
-  const [selected, setSelected] = useState<Campaign | null>(null);
-  const [ruleForm, setRuleForm] = useState({ name: "", trigger: "LeadCreated", action: "CreateFollowUp" });
   const [filter, setFilter] = useState<"All" | CampaignStatus>("All");
-  const queryClient = useQueryClient();
-
+  const client = useQueryClient();
   const campaignsQuery = useQuery({
-    queryKey: ["crm-campaigns", filter],
-    queryFn: async () => {
-      const response = await api.get("/campaigns", { params: filter === "All" ? undefined : { status: filter } });
-      return unwrapItems<Campaign>(response.data);
-    },
+    queryKey: ["crm-campaigns"],
+    queryFn: async () => itemsOf<Campaign>((await api.get("/crm/campaigns")).data),
   });
-
-  const rulesQuery = useQuery({
-    queryKey: ["crm-campaign-rules", selected?.id],
-    enabled: Boolean(selected?.id),
-    queryFn: async () => {
-      const response = await api.get(`/campaigns/${selected!.id}/automation-rules`);
-      return unwrapItems<AutomationRule>(response.data);
-    },
-  });
-
+  const campaigns = useMemo(() => (campaignsQuery.data ?? []).filter(x => filter === "All" || x.status === filter), [campaignsQuery.data, filter]);
   const createCampaign = useMutation({
-    mutationFn: async () => api.post("/campaigns", {
-      name: form.name.trim(), objective: form.objective, description: form.description.trim() || null,
-      startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
-      endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
-      territoryId: form.territoryId.trim() || null,
-      ownerEmployeeId: form.ownerEmployeeId.trim() || null,
-      budgetAmount: form.budgetAmount ? Number(form.budgetAmount) : null,
-      currency: form.currency,
+    mutationFn: async () => api.post("/crm/campaigns", {
+      name: form.name.trim(), channel: form.channel, subject: form.subject.trim(), body: form.body.trim(),
+      branchId: form.branchId.trim() || null, targetLeadStatus: form.targetLeadStatus || null,
+      scheduledAt: form.scheduledAt ? new Date(form.scheduledAt).toISOString() : null,
     }),
-    onSuccess: async () => {
-      setForm(emptyForm); setShowForm(false);
-      await queryClient.invalidateQueries({ queryKey: ["crm-campaigns"] });
+    onSuccess: async () => { setForm(emptyForm); setShowForm(false); await client.invalidateQueries({ queryKey: ["crm-campaigns"] }); },
+  });
+  const action = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: "activate" | "pause" | "resume" | "complete" | "cancel" }) => {
+      if (action === "activate") return api.post(`/crm/campaigns/${encodeURIComponent(id)}/activate`);
+      return api.patch(`/crm/campaigns/${encodeURIComponent(id)}/state`, { action });
     },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["crm-campaigns"] }),
   });
-
-  const changeStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: CampaignStatus }) =>
-      api.post(`/campaigns/${id}/status`, { status }),
-    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["crm-campaigns"] }),
-  });
-
-  const createRule = useMutation({
-    mutationFn: async () => api.post(`/campaigns/${selected!.id}/automation-rules`, {
-      name: ruleForm.name.trim(), trigger: ruleForm.trigger, action: ruleForm.action,
-    }),
-    onSuccess: async () => {
-      setRuleForm({ name: "", trigger: "LeadCreated", action: "CreateFollowUp" });
-      await queryClient.invalidateQueries({ queryKey: ["crm-campaign-rules", selected?.id] });
-    },
-  });
-
-  const toggleRule = useMutation({
-    mutationFn: async ({ rule, enabled }: { rule: AutomationRule; enabled: boolean }) =>
-      api.patch(`/campaigns/${selected!.id}/automation-rules/${rule.id}`, { enabled }),
-    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["crm-campaign-rules", selected?.id] }),
-  });
-
   const counts = useMemo(() => {
     const data = campaignsQuery.data ?? [];
-    return { total: data.length, active: data.filter(item => item.status === "Active").length, draft: data.filter(item => item.status === "Draft").length };
+    return { total: data.length, active: data.filter(x => x.status === "Active").length, draft: data.filter(x => x.status === "Draft").length };
   }, [campaignsQuery.data]);
-
   return <section className="module-workspace">
     <div className="module-heading">
-      <div><div className="module-kicker"><Megaphone size={13}/> CUSTOMER RELATIONSHIP MANAGEMENT</div><h1>Campaigns & automation<span>.</span></h1><p>Plan campaigns, manage lifecycle status and configure event-driven follow-up rules.</p></div>
+      <div><div className="module-kicker"><Megaphone size={13}/> CUSTOMER RELATIONSHIP MANAGEMENT</div><h1>Campaigns<span>.</span></h1><p>Create and operate tenant-scoped email and SMS campaigns with server-enforced lifecycle transitions.</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button className="module-refresh" onClick={() => campaignsQuery.refetch()} disabled={campaignsQuery.isFetching}><RefreshCw size={14}/> Refresh</button>
-        <button className="module-create" type="button" onClick={() => setShowForm(value => !value)}><Plus size={14}/> {showForm ? "Close form" : "New campaign"}</button>
+        <button className="module-create" type="button" onClick={() => setShowForm(v => !v)}><Plus size={14}/> {showForm ? "Close form" : "New campaign"}</button>
       </div>
     </div>
-
     <div className="module-form-grid" style={{ marginBottom: 18 }}>
-      <div className="module-empty"><div className="module-kicker"><Megaphone size={13}/> CAMPAIGNS</div><h2>{counts.total}</h2><p>Campaigns returned by the API for the selected filter.</p></div>
-      <div className="module-empty"><div className="module-kicker"><Target size={13}/> ACTIVE</div><h2>{counts.active}</h2><p>Campaigns currently marked active.</p></div>
-      <div className="module-empty"><div className="module-kicker"><CalendarClock size={13}/> DRAFTS</div><h2>{counts.draft}</h2><p>Campaigns awaiting launch or review.</p></div>
+      <div className="module-empty"><div className="module-kicker"><Megaphone size={13}/> CAMPAIGNS</div><h2>{counts.total}</h2><p>Campaigns in your permitted organisation scope.</p></div>
+      <div className="module-empty"><div className="module-kicker"><Target size={13}/> ACTIVE</div><h2>{counts.active}</h2><p>Campaigns currently active.</p></div>
+      <div className="module-empty"><div className="module-kicker"><CalendarClock size={13}/> DRAFTS</div><h2>{counts.draft}</h2><p>Campaigns awaiting activation.</p></div>
     </div>
-
     {showForm && <div className="module-empty" style={{ textAlign: "left", marginBottom: 18 }}>
       <h2>Create campaign</h2>
-      <form onSubmit={event => { event.preventDefault(); createCampaign.mutate(); }}>
+      <form onSubmit={e => { e.preventDefault(); createCampaign.mutate(); }}>
         <div className="module-form-grid">
-          <label>Campaign name<input required maxLength={160} value={form.name} onChange={event => setForm(value => ({ ...value, name: event.target.value }))}/></label>
-          <label>Objective<select value={form.objective} onChange={event => setForm(value => ({ ...value, objective: event.target.value }))}><option>Customer acquisition</option><option>Customer retention</option><option>Product promotion</option><option>Lead generation</option><option>Customer reactivation</option><option>Brand awareness</option></select></label>
-          <label>Start date<input type="datetime-local" value={form.startsAt} onChange={event => setForm(value => ({ ...value, startsAt: event.target.value }))}/></label>
-          <label>End date<input type="datetime-local" min={form.startsAt || undefined} value={form.endsAt} onChange={event => setForm(value => ({ ...value, endsAt: event.target.value }))}/></label>
-          <label>Territory ID<input maxLength={100} value={form.territoryId} onChange={event => setForm(value => ({ ...value, territoryId: event.target.value }))}/></label>
-          <label>Owner employee ID<input maxLength={100} value={form.ownerEmployeeId} onChange={event => setForm(value => ({ ...value, ownerEmployeeId: event.target.value }))}/></label>
-          <label>Budget<input type="number" min="0" step="0.01" value={form.budgetAmount} onChange={event => setForm(value => ({ ...value, budgetAmount: event.target.value }))}/></label>
-          <label>Currency<select value={form.currency} onChange={event => setForm(value => ({ ...value, currency: event.target.value }))}><option>INR</option><option>USD</option><option>AED</option><option>EUR</option></select></label>
-          <label style={{ gridColumn: "1 / -1" }}>Description<textarea rows={3} maxLength={3000} value={form.description} onChange={event => setForm(value => ({ ...value, description: event.target.value }))}/></label>
+          <label>Campaign name<input required maxLength={160} value={form.name} onChange={e => setForm(v => ({ ...v, name: e.target.value }))}/></label>
+          <label>Channel<select value={form.channel} onChange={e => setForm(v => ({ ...v, channel: e.target.value as "Email" | "Sms" }))}><option value="Email">Email</option><option value="Sms">SMS</option></select></label>
+          <label>Subject<input required maxLength={200} value={form.subject} onChange={e => setForm(v => ({ ...v, subject: e.target.value }))}/></label>
+          <label>Branch ID (optional)<input value={form.branchId} onChange={e => setForm(v => ({ ...v, branchId: e.target.value }))} placeholder="Required for branch-scoped campaigns"/></label>
+          <label>Target lead status<select value={form.targetLeadStatus} onChange={e => setForm(v => ({ ...v, targetLeadStatus: e.target.value }))}><option value="">All eligible leads</option><option value="New">New</option><option value="Contacted">Contacted</option><option value="Qualified">Qualified</option><option value="Converted">Converted</option><option value="Lost">Lost</option></select></label>
+          <label>Schedule (optional)<input type="datetime-local" value={form.scheduledAt} onChange={e => setForm(v => ({ ...v, scheduledAt: e.target.value }))}/></label>
+          <label style={{ gridColumn: "1 / -1" }}>Message body<textarea required rows={4} maxLength={10000} value={form.body} onChange={e => setForm(v => ({ ...v, body: e.target.value }))}/></label>
         </div>
-        {createCampaign.isError && <p className="module-form-error">{errorMessage(createCampaign.error, "Campaign could not be saved. The campaign API may not yet be available.")}</p>}
-        <button className="module-create" disabled={createCampaign.isPending}>{createCampaign.isPending ? "Saving…" : "Create campaign"}</button>
+        {createCampaign.isError && <p className="module-form-error">{errorMessage(createCampaign.error, "Campaign could not be saved.")}</p>}
+        <button className="module-create" disabled={createCampaign.isPending || !form.name.trim() || !form.subject.trim() || !form.body.trim()}>{createCampaign.isPending ? "Saving…" : "Create campaign"}</button>
       </form>
     </div>}
-
     <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
       <strong>Campaign directory</strong>
-      <select aria-label="Filter campaigns by status" value={filter} onChange={event => setFilter(event.target.value as "All" | CampaignStatus)}>
+      <select aria-label="Filter campaigns by status" value={filter} onChange={e => setFilter(e.target.value as "All" | CampaignStatus)}>
         <option value="All">All statuses</option>{statuses.map(status => <option key={status}>{status}</option>)}
       </select>
     </div>
-    {campaignsQuery.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : campaignsQuery.isError ? <div className="module-empty"><h2>Campaign service unavailable</h2><p>{errorMessage(campaignsQuery.error, "Campaigns could not be loaded. Check the API connection and permissions.")}</p><button className="module-refresh" onClick={() => campaignsQuery.refetch()}>Retry</button></div> : (campaignsQuery.data ?? []).length === 0 ? <div className="module-empty"><h2>No campaigns found</h2><p>Create a campaign or change the status filter. No sample records are displayed.</p></div> : <div className="schedule-list">{campaignsQuery.data!.map(campaign => <article className="schedule-row" key={campaign.id}>
+    {campaignsQuery.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : campaignsQuery.isError ? <div className="module-empty"><h2>Campaign service unavailable</h2><p>{errorMessage(campaignsQuery.error, "Campaigns could not be loaded. Check API access.")}</p><button className="module-refresh" onClick={() => campaignsQuery.refetch()}>Retry</button></div> : campaigns.length === 0 ? <div className="module-empty"><h2>No campaigns found</h2><p>Create a campaign or change the status filter. No sample records are displayed.</p></div> : <div className="schedule-list">{campaigns.map(campaign => <article className="schedule-row" key={campaign.id}>
       <div className="schedule-icon"><Megaphone size={18}/></div>
-      <div className="schedule-main"><strong>{campaign.name}</strong><span>{campaign.objective} · {campaign.territoryId ? `Territory ${campaign.territoryId}` : "No territory assigned"}</span><small>{campaign.startsAt ? new Date(campaign.startsAt).toLocaleString() : "Start not scheduled"} – {campaign.endsAt ? new Date(campaign.endsAt).toLocaleString() : "No end date"}</small></div>
-      <select aria-label={`Status for ${campaign.name}`} value={campaign.status} disabled={changeStatus.isPending} onChange={event => changeStatus.mutate({ id: campaign.id, status: event.target.value as CampaignStatus })}>{statuses.map(status => <option key={status}>{status}</option>)}</select>
-      <button className="module-refresh" onClick={() => setSelected(campaign)}>Automation</button>
+      <div className="schedule-main"><strong>{campaign.name}</strong><span>{campaign.channel} · {campaign.targetLeadStatus ? `Target: ${campaign.targetLeadStatus}` : "All eligible leads"}</span><small>{campaign.scheduledAt ? `Scheduled ${new Date(campaign.scheduledAt).toLocaleString()}` : "Not scheduled"} · {campaign.subject}</small></div>
+      <span className="attendance-status pending">{campaign.status}</span>
+      {campaign.status === "Draft" && <button className="module-refresh" disabled={action.isPending} onClick={() => action.mutate({ id: campaign.id, action: "activate" })}>Activate</button>}
+      {campaign.status === "Active" && <button className="module-refresh" disabled={action.isPending} onClick={() => action.mutate({ id: campaign.id, action: "pause" })}>Pause</button>}
+      {campaign.status === "Paused" && <button className="module-refresh" disabled={action.isPending} onClick={() => action.mutate({ id: campaign.id, action: "resume" })}>Resume</button>}
+      {!["Completed", "Cancelled"].includes(campaign.status) && <button className="module-refresh" disabled={action.isPending} onClick={() => { if (window.confirm(`Cancel campaign ${campaign.name}?`)) action.mutate({ id: campaign.id, action: "cancel" }); }}>Cancel</button>}
     </article>)}</div>}
-
-    {selected && <div className="module-empty" style={{ textAlign: "left", marginTop: 18 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}><h2>Automation rules · {selected.name}</h2><button className="module-refresh" onClick={() => setSelected(null)}>Close</button></div>
-      <p>Rules are evaluated by the server when their configured event occurs. Creating a rule here does not execute automation in the browser.</p>
-      <form onSubmit={event => { event.preventDefault(); createRule.mutate(); }}>
-        <div className="module-form-grid">
-          <label>Rule name<input required maxLength={120} value={ruleForm.name} onChange={event => setRuleForm(value => ({ ...value, name: event.target.value }))}/></label>
-          <label>Trigger<select value={ruleForm.trigger} onChange={event => setRuleForm(value => ({ ...value, trigger: event.target.value }))}><option value="LeadCreated">Lead created</option><option value="LeadStatusChanged">Lead status changed</option><option value="VisitVerified">Visit verified</option><option value="FollowUpOverdue">Follow-up overdue</option><option value="CampaignStarted">Campaign started</option></select></label>
-          <label>Action<select value={ruleForm.action} onChange={event => setRuleForm(value => ({ ...value, action: event.target.value }))}><option value="CreateFollowUp">Create follow-up</option><option value="AssignLead">Assign lead</option><option value="NotifyOwner">Notify owner</option><option value="CreateTask">Create task</option></select></label>
-        </div>
-        {createRule.isError && <p className="module-form-error">{errorMessage(createRule.error, "Automation rule could not be saved. Check campaign automation API availability.")}</p>}
-        <button className="module-create" disabled={createRule.isPending || !ruleForm.name.trim()}>Add automation rule</button>
-      </form>
-      {rulesQuery.isLoading ? <div className="module-skeleton"><i/></div> : rulesQuery.isError ? <p>Automation rules are unavailable from the server.</p> : (rulesQuery.data ?? []).length === 0 ? <p>No automation rules configured for this campaign.</p> : <div className="schedule-list">{rulesQuery.data!.map(rule => <article className="schedule-row" key={rule.id}><div className="schedule-main"><strong>{rule.name}</strong><span>{rule.trigger} → {rule.action}</span></div><label><input type="checkbox" checked={rule.enabled} disabled={toggleRule.isPending} onChange={event => toggleRule.mutate({ rule, enabled: event.target.checked })}/> Enabled</label></article>)}</div>}
-    </div>}
+    {action.isError && <p className="module-form-error">{errorMessage(action.error, "Campaign state could not be changed. The server rejected the transition.")}</p>}
   </section>;
 }

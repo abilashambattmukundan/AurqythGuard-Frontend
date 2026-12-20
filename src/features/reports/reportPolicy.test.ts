@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReportQuery, formatMetric, validateReportFilters, type ReportFilters } from "./reportPolicy";
 
-const valid: ReportFilters = { from: "2026-12-01", to: "2026-12-18", branchId: "", employeeId: "", departmentId: "" };
+const valid: ReportFilters = { from: "2026-12-01", to: "2026-12-18", branchId: "" };
 
 describe("report filter policy", () => {
   it("accepts a valid bounded date range", () => expect(validateReportFilters(valid)).toBeNull());

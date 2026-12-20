@@ -25,12 +25,16 @@ const HRManagementPage = lazy(() => import("./features/hr/HRManagementPage"));
 const DocumentsPayrollPage = lazy(() => import("./features/hr/DocumentsPayrollPage"));
 const EmployeeSelfServicePage = lazy(() => import("./features/employee/EmployeeSelfServicePage"));
 const CustomerPortal = lazy(() => import("./features/customer/CustomerPortal"));
+const CustomerQrIssuerPage = lazy(() => import("./features/customer/CustomerQrIssuerPage"));
 const InvestigationCentrePage = lazy(() => import("./features/investigations/InvestigationCentrePage"));
 const SupportDeskPage = lazy(() => import("./features/support/SupportDeskPage"));
 const NotificationInboxPage = lazy(() => import("./features/notifications/NotificationInboxPage"));
 const ReportsAnalyticsPage = lazy(() => import("./features/reports/ReportsAnalyticsPage"));
 const PlatformPortal = lazy(() => import("./features/platform/PlatformPortal"));
 const PlatformAdministrationPage = lazy(() => import("./features/platform/PlatformAdministrationPage"));
+const PlatformSupportDeskPage = lazy(() => import("./features/platform/PlatformSupportDeskPage"));
+const PlatformBillingInvoicesPage = lazy(() => import("./features/platform/PlatformBillingInvoicesPage"));
+const TenantBillingInvoicesPage = lazy(() => import("./features/billing/TenantBillingInvoicesPage"));
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import { getNotifications } from "./features/notifications/notificationApi";
@@ -111,6 +115,7 @@ const platformNav = [
     { label: "Platform overview", icon: LayoutDashboard },
     { label: "Companies", icon: Building2 },
     { label: "Subscriptions", icon: CreditCard },
+    { label: "Billing & invoices", icon: FileText },
     { label: "Usage & infrastructure", icon: Activity },
     { label: "Security centre", icon: Shield },
     { label: "Global audit log", icon: Fingerprint },
@@ -145,7 +150,7 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   },[]);
 
   const moduleIdByLabel: Record<string,string> = {
-    "Overview":"overview","Live operations":"live-operations","Employees":"employees",
+    "Overview":"overview","Live operations":"live-operations","Employees":"employees","Billing & invoices":"billing-invoices",
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
@@ -183,6 +188,11 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     }
     if (!peopleGroup.items.some(item => item.label === "Document lifecycle")) peopleGroup.items.push({ label: "Document lifecycle", icon: FileText });
     if (!peopleGroup.items.some(item => item.label === "Payroll periods")) peopleGroup.items.push({ label: "Payroll periods", icon: Wallet });
+  if (allowedForRole.includes("billing-invoices")) {
+    let billingGroup = serverNavGroupsWithPeopleOps.find(group => /organisation|organization|finance|billing/i.test(group.title));
+    if (!billingGroup) { billingGroup = { title: "ACCOUNT & BILLING", items: [] }; serverNavGroupsWithPeopleOps.push(billingGroup); }
+    if (!billingGroup.items.some(item => item.label === "Billing & invoices")) billingGroup.items.push({ label: "Billing & invoices", icon: FileText });
+  }
   }
   const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : serverNavGroups.length ? serverNavGroupsWithPeopleOps : roleFilteredNav;
   const showHomeDashboard = portal === "company" && active === "Overview";
@@ -284,8 +294,14 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <CustomerPortal activeSection={active} />
           ) : portal === "platform" && active === "Platform overview" ? (
             <PlatformPortal onNavigate={setActive} />
+          ) : portal === "platform" && active === "Support desk" ? (
+            <PlatformSupportDeskPage />
+          ) : portal === "platform" && active === "Billing & invoices" ? (
+            <PlatformBillingInvoicesPage />
           ) : portal === "platform" ? (
             <PlatformAdministrationPage activeSection={active} />
+          ) : portal === "company" && active === "Customer QR codes" ? (
+            <CustomerQrIssuerPage />
           ) : portal === "company" && active === "Live operations" ? (
             <LiveOperationsPage />
           ) : portal === "company" && active === "Employee devices" ? (
@@ -330,6 +346,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <DocumentsPayrollPage initialTab="payroll" />
           ) : portal === "company" && ["HR & payroll","Office attendance","Employee onboarding","Approvals"].includes(active) ? (
             <HRManagementPage initialTab={active === "Office attendance" ? "office" : active === "Employee onboarding" ? "onboarding" : active === "Approvals" ? "requests" : active === "Tickets" ? "tickets" : active === "Territory analytics" ? "territory" : "payroll"} allowedTabs={role === "Regional Manager" ? ["tickets","territory"] : role === "Finance Manager" ? ["payroll","requests","tickets"] : role === "Field Manager" ? ["requests","tickets"] : role === "HR Admin" ? ["office","requests","payroll","onboarding","documents","performance","tickets"] : ["office","requests","payroll","onboarding","documents","performance","tickets","territory"]} />
+          ) : portal === "company" && active === "Billing & invoices" ? (
+            <TenantBillingInvoicesPage />
           ) : portal === "company" && active === "Overview" ? null : (
             <ModuleWorkspace key={active} moduleName={active === "Overview" ? "Platform overview" : active} initialSearch={active === "Global search" ? globalSearch : ""} />
           )}

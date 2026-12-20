@@ -4,7 +4,7 @@ import { api, clearAccessToken } from "./api";
 export const sessionSchema = z.object({
   id: z.string(),
   displayName: z.string().min(1),
-  email: z.string().email(),
+  email: z.string().email().or(z.literal("")),
   role: z.enum([
     "Company Owner", "Company Admin", "HR Admin", "Field Manager", "Regional Manager",
     "Finance Manager", "Auditor", "Field Employee", "FieldGuard Super Admin", "Customer",
