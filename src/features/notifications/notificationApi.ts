@@ -22,7 +22,7 @@ export interface NotificationPreferences {
 }
 
 function itemsOf<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as NotificationItem[];
+  if (Array.isArray(data)) return data as T[];
   if (data && typeof data === "object") {
     const value = data as { items?: unknown; data?: unknown };
     if (Array.isArray(value.items)) return value.items as T[];
