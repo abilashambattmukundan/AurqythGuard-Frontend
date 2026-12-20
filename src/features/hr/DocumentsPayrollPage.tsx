@@ -55,7 +55,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     enabled: tab === "documents" && Boolean(employeeId),
   });
   const payrollQuery = useQuery({
-    queryKey: ["documents-payroll-records"],
+    queryKey: ["documents-payroll-records", periodFilter],
     queryFn: async () => rowsOf((await api.get("/payroll", { params: { year: periodFilter ? Number(periodFilter) : undefined, page: 1, pageSize: 100 } })).data),
     enabled: tab === "payroll",
   });
