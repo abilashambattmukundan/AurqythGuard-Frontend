@@ -25,6 +25,9 @@ export default function CompanyOnboardingPage({ onBack }: { onBack: () => void }
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState("");
+  // Keep the same key for retries while this form remains mounted. If the server
+  // accepted a request but the response was lost, a retry must replay that application.
+  const [submissionKey] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState({
     companyName: "",
     industry: "",
@@ -79,7 +82,7 @@ export default function CompanyOnboardingPage({ onBack }: { onBack: () => void }
         planId: form.planId,
         billingCycle: form.billingCycle,
       }, {
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Idempotency-Key": submissionKey },
       });
       if (!response.data.applicationId) throw new Error("Application identifier missing.");
       setApplicationId(response.data.applicationId);
