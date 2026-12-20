@@ -30,19 +30,25 @@ export default function PlatformPortal({ onNavigate }: { onNavigate: (page: stri
     queryFn: async () => rowsOf((await platformApi.get("/platform/tenants", { params: { page: 1, pageSize: 4 } })).data),
     retry: false,
   });
+  const usage = useQuery({
+    queryKey: ["platform-usage-overview"],
+    queryFn: async () => (await platformApi.get("/platform/usage")).data as Row,
+    retry: false,
+  });
   const tenantRows = tenants.data ?? [];
-  const activeTenantCount = tenantRows.filter((tenant) => tenant.isActive === true).length;
-  const registeredEmployeeCount = tenantRows.reduce((total, tenant) => total + (Number(tenant.employeeCount) || 0), 0);
+  const usageTotals = usage.data && typeof usage.data.totals === "object" && usage.data.totals !== null
+    ? usage.data.totals as Row
+    : {};
   const metricValues: Record<(typeof cardConfig)[number][0], string> = {
-    activeCompanies: tenants.isLoading ? "…" : String(activeTenantCount),
-    registeredEmployees: tenants.isLoading ? "…" : String(registeredEmployeeCount),
+    activeCompanies: usage.isLoading ? "…" : valueOf(usageTotals, "activeTenants"),
+    registeredEmployees: usage.isLoading ? "…" : valueOf(usageTotals, "employees"),
     availability: "Not integrated",
     eventsProcessed: "Not integrated",
   };
 
   return <div className="platform-portal">
-    <div className="platform-hero"><div><div className="platform-kicker"><Globe2 size={14}/> GLOBAL PLATFORM CONTROL</div><h1>Platform command <em>centre.</em></h1><p>Review tenant workspaces and the operational controls currently exposed by the platform API.</p></div><span className="platform-live"><i/> {tenants.isError ? "TENANT DATA UNAVAILABLE" : "PLATFORM OVERVIEW"}</span></div>
-    <div className="platform-stats">{cardConfig.map(([key, label, Icon]) => <div className="platform-stat" key={key}><div><Icon size={17}/></div><strong>{metricValues[key]}</strong><span>{label}</span><small><ArrowUpRight size={12}/> {key === "availability" || key === "eventsProcessed" ? "Not yet exposed by API" : "From tenant API response"}</small></div>)}</div>
+    <div className="platform-hero"><div><div className="platform-kicker"><Globe2 size={14}/> GLOBAL PLATFORM CONTROL</div><h1>Platform command <em>centre.</em></h1><p>Review tenant workspaces and the operational controls currently exposed by the platform API.</p></div><span className="platform-live"><i/> {tenants.isError || usage.isError ? "PLATFORM DATA UNAVAILABLE" : "PLATFORM OVERVIEW"}</span></div>
+    <div className="platform-stats">{cardConfig.map(([key, label, Icon]) => <div className="platform-stat" key={key}><div><Icon size={17}/></div><strong>{metricValues[key]}</strong><span>{label}</span><small><ArrowUpRight size={12}/> {key === "availability" || key === "eventsProcessed" ? "Not yet exposed by API" : "From platform usage telemetry"}</small></div>)}</div>
     <div className="platform-grid">
       <section className="platform-card"><div className="platform-card-head"><div><h2>Tenant operations</h2><p>Company workspaces and current subscription state</p></div><button onClick={() => onNavigate("Companies")}>Manage tenants <ArrowUpRight size={13}/></button></div>
         {tenants.isLoading ? <div className="platform-loading">Loading tenant records…</div> : tenants.isError ? <div className="platform-loading">Tenant records could not be loaded. Check platform access and API health.</div> : tenantRows.length === 0 ? <div className="platform-loading">No tenant records are currently available.</div> : tenantRows.map((tenant, index) => {
