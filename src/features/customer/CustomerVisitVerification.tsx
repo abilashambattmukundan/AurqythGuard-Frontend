@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Camera, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, Smartphone, X } from "lucide-react";
 import { api } from "../../lib/api";
-import { isValidOtp } from "./verificationPolicy";
+import { isValidOtp, parseCustomerQrPayload } from "./verificationPolicy";
 
 type DeliveryMethod = "email" | "sms";
 type Challenge = { challengeId: string; maskedDestination: string; expiresAt: string; channel: DeliveryMethod };
@@ -13,18 +13,6 @@ type BarcodeDetectorConstructor = new (options?: { formats: string[] }) => Barco
 function formatExpiry(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "a short time" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function parseQrPayload(raw: string, expectedVisitId: string): QrPayload {
-  let value: unknown;
-  try { value = JSON.parse(raw); } catch { throw new Error("This QR code is not a valid visit-verification code."); }
-  if (!value || typeof value !== "object") throw new Error("Invalid QR payload.");
-  const candidate = value as Record<string, unknown>;
-  if (typeof candidate.challengeId !== "string" || typeof candidate.visitId !== "string" || typeof candidate.token !== "string" ||
-      candidate.visitId !== expectedVisitId || candidate.challengeId.length > 64 || candidate.token.length > 256) {
-    throw new Error("This QR code does not belong to the selected visit.");
-  }
-  return { challengeId: candidate.challengeId, visitId: candidate.visitId, token: candidate.token };
 }
 
 export default function CustomerVisitVerification({ visitId, employeeName, onClose, onVerified }: {
@@ -64,7 +52,7 @@ export default function CustomerVisitVerification({ visitId, employeeName, onClo
   });
   const verifyQr = useMutation({
     mutationFn: async (raw: string) => {
-      const payload = parseQrPayload(raw, visitId);
+      const payload = parseCustomerQrPayload(raw, visitId);
       return (await api.post(`/customer/visits/${encodeURIComponent(visitId)}/verification/confirm-qr`, {
         challengeId: payload.challengeId, token: payload.token,
       })).data;
