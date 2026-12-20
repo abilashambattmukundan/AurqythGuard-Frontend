@@ -45,8 +45,8 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
   const client = useQueryClient();
 
   const employeesQuery = useQuery({
-    queryKey: ["documents-payroll-employees"],
-    queryFn: async () => rowsOf((await api.get("/employees")).data),
+    queryKey: ["documents-payroll-employees", tab],
+    queryFn: async () => rowsOf((await api.get(tab === "payroll" ? "/payroll/employees" : "/employees")).data),
     enabled: tab === "documents" || tab === "payroll",
   });
   const documentsQuery = useQuery({
