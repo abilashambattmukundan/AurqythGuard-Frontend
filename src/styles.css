@@ -367,3 +367,10 @@
 .platform-admin-modal>p{margin-left:20px;margin-right:20px}
 .platform-admin-modal .platform-admin-modal-actions{margin:0 20px 18px}
 @media(max-width:700px){.platform-admin-heading-actions{width:100%}.platform-admin-heading-actions button{flex:1}.platform-admin-detail-grid{grid-template-columns:1fr}}
+
+.billing-payment-history{padding:0 20px 18px}
+.billing-payment-history h3{margin:4px 0 12px;font-size:12px;font-weight:650}
+.billing-payment-history>p{font-size:11px;color:var(--muted,#8e9aaa)}
+.billing-payment-history .platform-admin-table-wrap{max-height:220px;overflow:auto}
+.billing-payment-history table{min-width:460px}
+.billing-payment-history td,.billing-payment-history th{font-size:10px}
