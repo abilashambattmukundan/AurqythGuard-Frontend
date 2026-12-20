@@ -6,10 +6,13 @@ on:
       - main
       - "fix/**"
       - "feature/**"
+      - "chore/**"
       - "integration/complete-contract-gap-closure"
   pull_request:
     branches:
       - main
+      - "feature/**"
+      - "chore/**"
   workflow_dispatch:
 
 permissions:
