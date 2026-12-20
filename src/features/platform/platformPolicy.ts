@@ -1,5 +1,6 @@
 export const platformSections = [
   "Companies",
+  "Onboarding applications",
   "Plans & features",
   "Subscriptions",
   "Usage & infrastructure",
