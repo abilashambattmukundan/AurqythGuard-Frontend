@@ -102,6 +102,8 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     onSuccess: () => client.invalidateQueries({ queryKey: ["documents-payroll-records"] }),
   });
 
+  const calculation = createPayrollMutation.data?.data as Record<string, unknown> | undefined;
+
   const payrollRows = useMemo(() => (payrollQuery.data ?? []).filter((row) => {
     const year = String(row.year ?? "");
     return !periodFilter.trim() || year.includes(periodFilter.trim());
@@ -176,6 +178,20 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       </form>
       <div className="hr-policy-note">The backend calculates prorated basic pay, earnings, employee deductions, employer contributions and net pay. This draft currently uses basic pay only; configure approved payroll components before relying on statutory outputs.</div>
       {createPayrollMutation.isError && <p className="module-form-error">{createPayrollMutation.error instanceof Error ? createPayrollMutation.error.message : "Payroll draft could not be created."}</p>}
+      {calculation && <section className="hr-policy-note" aria-live="polite" aria-label="Latest payroll calculation">
+        <strong>Latest server calculation · {value(calculation, "reference")}</strong>
+        <div className="hr-request-main" style={{ marginTop: 8 }}>
+          <span>Prorated basic: {draft.currency} {value(calculation, "proratedBasic")}</span>
+          <span>Gross earnings: {draft.currency} {value(calculation, "grossEarnings")}</span>
+          <span>Employee deductions: {draft.currency} {value(calculation, "employeeDeductions")}</span>
+          <span>Employer contributions: {draft.currency} {value(calculation, "employerContributions")}</span>
+          <strong>Net pay: {draft.currency} {value(calculation, "netPay")}</strong>
+        </div>
+        {Array.isArray(calculation.lines) && calculation.lines.length > 0 && <ul>
+          {(calculation.lines as Row[]).map((line, index) => <li key={String(line.code ?? index)}>{value(line, "name", "code")} · {value(line, "kind")} · {draft.currency} {value(line, "amount")}</li>)}
+        </ul>}
+        <small>Review this server-generated breakdown before publishing the draft.</small>
+      </section>}
       <div className="hr-panel-heading" style={{ marginTop: 24 }}><div><h2>Payroll register</h2><p>Filter payroll records by year and publish draft records after review.</p></div><label>Year<input value={periodFilter} inputMode="numeric" maxLength={4} onChange={(event) => setPeriodFilter(event.target.value.replace(/\D/g, ""))}/></label></div>
       {payrollQuery.isLoading ? <div className="platform-loading">Loading payroll records…</div>
         : payrollQuery.isError ? <div className="hr-empty">Payroll register unavailable. Verify finance or payroll permission.</div>
