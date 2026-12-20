@@ -23,7 +23,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  if (accessToken && !config.headers.Authorization) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;
 });
 
