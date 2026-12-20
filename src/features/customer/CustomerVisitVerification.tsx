@@ -154,7 +154,7 @@ export default function CustomerVisitVerification({ visitId, employeeName, onClo
         <div className="module-modal-actions"><button className="module-cancel" onClick={() => { setChallenge(null); setCode(""); }}>Back</button><button className="module-create" disabled={!isValidOtp(code) || verifyOtp.isPending} onClick={() => verifyOtp.mutate()}>{verifyOtp.isPending ? "Verifying…" : "Verify and confirm visit"}</button></div>
       </div> : <div className="customer-verification-code-panel">
         <button className="customer-confirm customer-verification-primary" disabled={cameraActive || verifyQr.isPending} onClick={() => void startCamera()}><Camera size={15}/> {cameraActive ? "Camera active" : "Open camera scanner"}</button>
-        {cameraActive && <video ref={videoRef} autoPlay muted playsInline aria-label="QR code camera preview" style={{ width: "100%", maxHeight: 280, objectFit: "cover", borderRadius: 12, marginTop: 12 }}/>}
+        <video ref={videoRef} autoPlay muted playsInline aria-label="QR code camera preview" style={{ display: cameraActive ? "block" : "none", width: "100%", maxHeight: 280, objectFit: "cover", borderRadius: 12, marginTop: 12 }}/>
         <label className="customer-action-label">Or paste QR payload<textarea value={qrText} onChange={event => setQrText(event.target.value)} rows={3} placeholder='{"challengeId":"…","visitId":"…","token":"…"}'/></label>
         <button className="module-create" disabled={!qrText.trim() || verifyQr.isPending} onClick={() => verifyQr.mutate(qrText)}>{verifyQr.isPending ? "Verifying…" : "Verify QR code"}</button>
         {cameraError && <p className="customer-action-error" role="alert">{cameraError}</p>}
