@@ -6,10 +6,13 @@ on:
       - main
       - "fix/**"
       - "feature/**"
+      - "chore/**"
       - "integration/complete-contract-gap-closure"
   pull_request:
     branches:
       - main
+      - "feature/**"
+      - "chore/**"
   workflow_dispatch:
 
 permissions:
@@ -45,3 +48,6 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Build production web container
+        run: docker build --pull --build-arg VITE_API_BASE_URL=https://api.example.test/api/v1 -t aurqythguard-web:ci .

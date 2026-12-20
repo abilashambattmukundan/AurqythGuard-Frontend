@@ -46,6 +46,23 @@ npm run dev
 
 Set `VITE_API_BASE_URL` to the backend API base URL (default: `/api/v1`). Configure an approved map tile provider for production map rendering.
 
+## Container deployment
+
+A production static-web container is available through the repository `Dockerfile`. It builds the Vite application and serves the generated PWA with Nginx on port `8080`, including SPA route fallback and a `/healthz` endpoint.
+
+Example build (replace the API URL and public Entra application settings with the staging values):
+
+```bash
+docker build --pull \\
+  --build-arg VITE_API_BASE_URL=https://YOUR-API-DOMAIN/api/v1 \\
+  --build-arg VITE_APP_ENV=staging \\
+  --build-arg VITE_ENTRA_TENANT_ID=YOUR-ENTRA-TENANT-ID \\
+  --build-arg VITE_ENTRA_CLIENT_ID=YOUR-ENTRA-API-CLIENT-ID \\
+  -t aurqythguard-web:staging .
+```
+
+Only public browser configuration belongs in Vite build arguments. Never pass database passwords, JWT signing keys, bootstrap secrets, Razorpay secrets or other server credentials to the frontend build. Configure the backend CORS allowlist with the exact HTTPS frontend origin. The container build is validated in CI; publishing and deployment still require a provisioned registry/host and staging domain.
+
 ## Validation
 
 ```bash
