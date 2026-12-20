@@ -9,6 +9,7 @@ type Field = { name: string; label: string; type?: string; required?: boolean; p
 type Resource = { title: string; description: string; endpoint: string; columns: string[]; fields?: Field[]; createLabel?: string; empty: string; readOnly?: boolean };
 
 const resources: Record<PlatformSectionKey, Resource> = {
+  "Onboarding applications": { title: "Company onboarding applications", description: "Verify owner identity and approve or reject company registration requests.", endpoint: "/platform/onboarding/applications", columns: ["companyName", "industry", "ownerName", "ownerEmail", "billingCycle", "ownerVerified", "status", "createdAt"], empty: "No company onboarding applications are waiting for review.", readOnly: true },
   Companies: { title: "Tenant management", description: "Register tenant workspaces and manage their lifecycle, region and administrative ownership.", endpoint: "/platform/tenants", columns: ["name", "slug", "region", "planName", "employeeCount", "status"], fields: [{name:"name",label:"Company name",required:true},{name:"slug",label:"Tenant slug",required:true},{name:"adminEmail",label:"Primary administrator email",type:"email",required:true},{name:"region",label:"Region",required:true}], createLabel:"Register tenant", empty:"No tenant records are available." },
   "Plans & features": { title: "Plans & features", description: "Define subscription plans, entitlements, employee limits and recurring prices.", endpoint: "/platform/plans", columns: ["name", "code", "currency", "monthlyPrice", "employeeLimit", "status"], fields: [{name:"name",label:"Plan name",required:true},{name:"code",label:"Plan code",required:true},{name:"currency",label:"Currency (ISO 4217)",required:true,placeholder:"INR"},{name:"monthlyPrice",label:"Monthly price",type:"number",required:true},{name:"employeeLimit",label:"Employee limit",type:"number",required:true},{name:"features",label:"Feature keys (comma separated)",required:true}], createLabel:"Create plan", empty:"No subscription plans are available." },
   Subscriptions: { title: "Subscriptions", description: "Assign plans to tenants and review subscription lifecycle and renewal dates.", endpoint: "/platform/subscriptions", columns: ["tenantName", "planName", "billingCycle", "startAt", "renewalAt", "status"], fields: [{name:"tenantId",label:"Tenant ID",required:true},{name:"planId",label:"Plan ID",required:true},{name:"billingCycle",label:"Billing cycle",required:true},{name:"startAt",label:"Start date",type:"date",required:true},{name:"renewalAt",label:"Renewal date",type:"date",required:true}], createLabel:"Assign subscription", empty:"No subscriptions are available." },
@@ -31,6 +32,7 @@ function rowsOf(data: unknown): Row[] {
 }
 function cell(row: Row, key: string): string {
   const value = row[key];
+  if (key === "ownerVerified") return value === true ? "Verified" : "Awaiting verification";
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "object") return "Details";
   return String(value);
@@ -49,6 +51,10 @@ export default function PlatformAdministrationPage({ activeSection }: { activeSe
   const [values, setValues] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewMode, setReviewMode] = useState<"approve" | "reject">("approve");
+  const [selectedApplicationId, setSelectedApplicationId] = useState("");
+  const [reviewValues, setReviewValues] = useState({ tenantCode: "", branchName: "Main Branch", branchCode: "MAIN", timeZoneId: "Asia/Kolkata", employeeCode: "OWNER-001", reason: "" });
   const queryKey = ["platform-admin", resource.endpoint];
   const query = useQuery({ queryKey, queryFn: async () => rowsOf((await api.get(resource.endpoint)).data), retry: false });
   const filtered = useMemo(() => (query.data ?? []).filter((row) => JSON.stringify(row).toLowerCase().includes(search.toLowerCase())), [query.data, search]);
@@ -67,6 +73,47 @@ export default function PlatformAdministrationPage({ activeSection }: { activeSe
     onSuccess: async () => { setFeedback("Subscription status updated by the server."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
     onError: () => setErrorMessage("Subscription status could not be changed. Verify platform permissions and the billing service."),
   });
+
+  const approveApplication = useMutation({
+    mutationFn: async () => api.post(`/platform/onboarding/applications/${encodeURIComponent(selectedApplicationId)}/approve`, {
+      tenantCode: reviewValues.tenantCode.trim(),
+      branchName: reviewValues.branchName.trim(),
+      branchCode: reviewValues.branchCode.trim(),
+      timeZoneId: reviewValues.timeZoneId.trim(),
+      employeeCode: reviewValues.employeeCode.trim(),
+    }),
+    onSuccess: async () => { setReviewOpen(false); setFeedback("Application approved and tenant provisioning completed."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
+    onError: () => setErrorMessage("Approval failed. Verify the owner's Microsoft identity, tenant code uniqueness and platform service health."),
+  });
+  const rejectApplication = useMutation({
+    mutationFn: async () => api.post(`/platform/onboarding/applications/${encodeURIComponent(selectedApplicationId)}/reject`, { reason: reviewValues.reason.trim() }),
+    onSuccess: async () => { setReviewOpen(false); setFeedback("Application rejected and the decision was recorded."); setErrorMessage(""); await client.invalidateQueries({ queryKey }); },
+    onError: () => setErrorMessage("The application could not be rejected. It may already have been reviewed."),
+  });
+  const openReview = (row: Row, mode: "approve" | "reject") => {
+    const id = recordId(row);
+    if (!id) return;
+    const suggestedCode = String(row.companyName ?? "").toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
+    setSelectedApplicationId(id);
+    setReviewMode(mode);
+    setReviewValues({ tenantCode: suggestedCode, branchName: "Main Branch", branchCode: "MAIN", timeZoneId: "Asia/Kolkata", employeeCode: "OWNER-001", reason: "" });
+    setErrorMessage("");
+    setReviewOpen(true);
+  };
+  const submitReview = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (reviewMode === "approve") {
+      if (!reviewValues.tenantCode.trim() || !reviewValues.branchName.trim() || !reviewValues.branchCode.trim() || !reviewValues.timeZoneId.trim() || !reviewValues.employeeCode.trim()) {
+        setErrorMessage("Complete all tenant and branch provisioning fields.");
+        return;
+      }
+      approveApplication.mutate();
+    } else {
+      if (!reviewValues.reason.trim()) { setErrorMessage("A rejection reason is required."); return; }
+      rejectApplication.mutate();
+    }
+  };
+
   const openCreate = () => { setValues({}); setFeedback(""); setErrorMessage(""); create.reset(); setFormOpen(true); };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,7 +129,7 @@ export default function PlatformAdministrationPage({ activeSection }: { activeSe
   };
   const icon = section === "Companies" ? Building2 : section.includes("Subscription") || section.includes("Billing") || section.includes("Plans") ? CreditCard : section.includes("Security") || section.includes("Compliance") ? ShieldCheck : section.includes("Usage") ? Activity : section.includes("Audit") ? FileText : Database;
   const Icon = icon;
-  const pending = create.isPending || tenantStatus.isPending || subscriptionStatus.isPending;
+  const pending = create.isPending || tenantStatus.isPending || subscriptionStatus.isPending || approveApplication.isPending || rejectApplication.isPending;
 
   return <section className="platform-admin-page">
     <header className="platform-admin-heading">
@@ -93,13 +140,15 @@ export default function PlatformAdministrationPage({ activeSection }: { activeSe
     <div className="platform-admin-toolbar"><label><Search size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${resource.title.toLowerCase()}`}/></label><span><Database size={13}/> {resource.endpoint}</span></div>
     {feedback && <div className="platform-admin-feedback">{feedback}</div>}
     {errorMessage && <div className="platform-admin-error"><AlertCircle size={15}/>{errorMessage}<button onClick={() => setErrorMessage("")} aria-label="Dismiss error"><X size={14}/></button></div>}
-    {query.isLoading ? <div className="platform-admin-empty">Loading records…</div> : query.isError ? <div className="platform-admin-empty platform-admin-failed"><AlertCircle size={22}/><strong>{resource.title} unavailable</strong><span>The platform API did not return records. This workspace does not display fabricated tenant or billing data.</span><button className="platform-admin-secondary" onClick={() => query.refetch()}>Retry request</button></div> : filtered.length === 0 ? <div className="platform-admin-empty"><Icon size={23}/><strong>{search ? "No matching records" : resource.empty}</strong><span>{search ? "Try a different search term." : "Records will appear when the platform service returns them."}</span>{resource.fields && <button className="platform-admin-primary" onClick={openCreate}><Plus size={14}/> {resource.createLabel}</button>}</div> : <div className="platform-admin-table-wrap"><table><thead><tr>{resource.columns.map((column) => <th key={column}>{column.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase())}</th>)}{(section === "Companies" || section === "Subscriptions") && <th>Actions</th>}</tr></thead><tbody>{filtered.map((row, index) => {
+    {query.isLoading ? <div className="platform-admin-empty">Loading records…</div> : query.isError ? <div className="platform-admin-empty platform-admin-failed"><AlertCircle size={22}/><strong>{resource.title} unavailable</strong><span>The platform API did not return records. This workspace does not display fabricated tenant or billing data.</span><button className="platform-admin-secondary" onClick={() => query.refetch()}>Retry request</button></div> : filtered.length === 0 ? <div className="platform-admin-empty"><Icon size={23}/><strong>{search ? "No matching records" : resource.empty}</strong><span>{search ? "Try a different search term." : "Records will appear when the platform service returns them."}</span>{resource.fields && <button className="platform-admin-primary" onClick={openCreate}><Plus size={14}/> {resource.createLabel}</button>}</div> : <div className="platform-admin-table-wrap"><table><thead><tr>{resource.columns.map((column) => <th key={column}>{column.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase())}</th>)}{(section === "Companies" || section === "Subscriptions" || section === "Onboarding applications") && <th>Actions</th>}</tr></thead><tbody>{filtered.map((row, index) => {
       const id = recordId(row);
       const status = cell(row, "status").toLowerCase();
-      return <tr key={id ?? index}>{resource.columns.map((column) => <td key={column}>{cell(row, column)}</td>)}{section === "Companies" && <td>{id && <button className="platform-admin-row-action" disabled={pending} onClick={() => tenantStatus.mutate({ id, status: status === "active" ? "suspended" : "active" })}>{status === "active" ? "Suspend" : "Activate"}</button>}</td>}{section === "Subscriptions" && <td>{id && <button className="platform-admin-row-action" disabled={pending} onClick={() => subscriptionStatus.mutate({ id, status: status === "active" ? "paused" : "active" })}>{status === "active" ? "Pause" : "Activate"}</button>}</td>}</tr>;
+      return <tr key={id ?? index}>{resource.columns.map((column) => <td key={column}>{cell(row, column)}</td>)}{section === "Companies" && <td>{id && <button className="platform-admin-row-action" disabled={pending} onClick={() => tenantStatus.mutate({ id, status: status === "active" ? "suspended" : "active" })}>{status === "active" ? "Suspend" : "Activate"}</button>}</td>}{section === "Onboarding applications" && <td>{id && status === "pending" && <><button className="platform-admin-row-action" disabled={pending || row.ownerVerified !== true} title={row.ownerVerified === true ? "Approve and provision tenant" : "Owner must verify their Microsoft identity first"} onClick={() => openReview(row, "approve")}>Approve</button><button className="platform-admin-row-action" disabled={pending} onClick={() => openReview(row, "reject")}>Reject</button></>}</td>}{section === "Subscriptions" && <td>{id && <button className="platform-admin-row-action" disabled={pending} onClick={() => subscriptionStatus.mutate({ id, status: status === "active" ? "paused" : "active" })}>{status === "active" ? "Pause" : "Activate"}</button>}</td>}</tr>;
     })}</tbody></table></div>}
     <footer className="platform-admin-footnote"><ShieldCheck size={13}/> Tenant lifecycle, subscriptions, billing and compliance actions are performed by authorized platform APIs. The browser is not an authorization boundary.</footer>
     {formOpen && <div className="platform-admin-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}><section className="platform-admin-modal" role="dialog" aria-modal="true" aria-labelledby="platform-admin-form-title"><header><div><span>PLATFORM ADMINISTRATION</span><h2 id="platform-admin-form-title">{resource.createLabel}</h2></div><button onClick={() => setFormOpen(false)} aria-label="Close"><X size={17}/></button></header><form onSubmit={submit}><div className="platform-admin-form-grid">{resource.fields?.map((field) => <label key={field.name}>{field.label}{field.type === "textarea" ? <textarea required={field.required} value={values[field.name] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))}/> : <input type={field.type ?? "text"} required={field.required} placeholder={field.placeholder} value={values[field.name] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))}/>}</label>)}</div><div className="platform-admin-modal-actions"><button type="button" className="platform-admin-secondary" onClick={() => setFormOpen(false)}>Cancel</button><button type="submit" className="platform-admin-primary" disabled={create.isPending}>{create.isPending ? "Submitting…" : "Submit to platform"}</button></div></form></section></div>}
+
+    {reviewOpen && <div className="platform-admin-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewOpen(false); }}><section className="platform-admin-modal" role="dialog" aria-modal="true" aria-labelledby="onboarding-review-title"><header><div><span>COMPANY ONBOARDING</span><h2 id="onboarding-review-title">{reviewMode === "approve" ? "Approve and provision tenant" : "Reject application"}</h2></div><button onClick={() => setReviewOpen(false)} aria-label="Close"><X size={17}/></button></header><form onSubmit={submitReview}>{reviewMode === "approve" ? <div className="platform-admin-form-grid"><label>Tenant code<input required maxLength={32} value={reviewValues.tenantCode} onChange={(event) => setReviewValues((current) => ({ ...current, tenantCode: event.target.value.toUpperCase() }))}/></label><label>Initial branch name<input required value={reviewValues.branchName} onChange={(event) => setReviewValues((current) => ({ ...current, branchName: event.target.value }))}/></label><label>Branch code<input required maxLength={32} value={reviewValues.branchCode} onChange={(event) => setReviewValues((current) => ({ ...current, branchCode: event.target.value.toUpperCase() }))}/></label><label>Time zone<input required value={reviewValues.timeZoneId} onChange={(event) => setReviewValues((current) => ({ ...current, timeZoneId: event.target.value }))}/></label><label>Owner employee code<input required maxLength={32} value={reviewValues.employeeCode} onChange={(event) => setReviewValues((current) => ({ ...current, employeeCode: event.target.value.toUpperCase() }))}/></label></div> : <div className="platform-admin-form-grid"><label>Reason for rejection<textarea required maxLength={1000} value={reviewValues.reason} onChange={(event) => setReviewValues((current) => ({ ...current, reason: event.target.value }))}/></label></div>}<div className="platform-admin-modal-actions"><button type="button" className="platform-admin-secondary" onClick={() => setReviewOpen(false)}>Cancel</button><button type="submit" className="platform-admin-primary" disabled={approveApplication.isPending || rejectApplication.isPending}>{approveApplication.isPending || rejectApplication.isPending ? "Processing…" : reviewMode === "approve" ? "Approve and create tenant" : "Confirm rejection"}</button></div></form></section></div>}
   </section>;
 }
 
