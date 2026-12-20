@@ -3,10 +3,12 @@ import type { FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck, Sparkles } from "lucide-react";
 import { api, clearAccessToken, setAccessToken } from "../../lib/api";
 import { signInWithEntra } from "../../lib/entra";
-import { getCurrentSession, type ValidatedSession } from "../../lib/session";\nimport CustomerAccessForm from "./CustomerAccessForm";
+import { getCurrentSession, type ValidatedSession } from "../../lib/session";
+import CustomerAccessForm from "./CustomerAccessForm";
 
 export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSession)=>void}) {
-  const [customerMode,setCustomerMode]=useState(false);\n  const [tenantCode,setTenantCode]=useState("");
+  const [customerMode,setCustomerMode]=useState(false);
+  const [tenantCode,setTenantCode]=useState("");
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [mfaCode,setMfaCode]=useState("");
