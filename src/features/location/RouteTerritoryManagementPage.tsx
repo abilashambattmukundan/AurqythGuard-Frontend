@@ -56,7 +56,19 @@ export default function RouteTerritoryManagementPage({ initialTab = "routes" }: 
   });
   const employeesQuery = useQuery({
     queryKey: ["field-planning-employees"],
-    queryFn: async () => rows<Employee>((await api.get("/employees?page=1&pageSize=25")).data),
+    queryFn: async () => {
+      const pageSize = 100;
+      const first = (await api.get("/employees", { params: { page: 1, pageSize } })).data as {
+        items?: Employee[]; total?: number;
+      };
+      const result = [...(first.items ?? [])];
+      const pageCount = Math.ceil((first.total ?? result.length) / pageSize);
+      for (let page = 2; page <= pageCount; page += 1) {
+        const response = await api.get("/employees", { params: { page, pageSize } });
+        result.push(...rows<Employee>(response.data));
+      }
+      return result;
+    },
   });
   const territoriesQuery = useQuery({
     queryKey: ["field-territories"],
@@ -125,6 +137,42 @@ export default function RouteTerritoryManagementPage({ initialTab = "routes" }: 
     onError: e => setError(message(e)),
   });
 
+  const deactivateTerritory = useMutation({
+    mutationFn: async (territoryId: string) =>
+      api.post(`/territories/${encodeURIComponent(territoryId)}/deactivate`),
+    onSuccess: async () => {
+      setError("");
+      await client.invalidateQueries({ queryKey: ["field-territories"] });
+    },
+    onError: e => setError(message(e)),
+  });
+
+  const changeRouteState = useMutation({
+    mutationFn: async ({ routeId, action }: { routeId: string; action: "publish" | "start" | "complete" | "cancel" }) =>
+      api.patch(`/routes/${encodeURIComponent(routeId)}/state`, { action }),
+    onSuccess: async (_data, variables) => {
+      setError("");
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["field-routes"] }),
+        client.invalidateQueries({ queryKey: ["field-route-stops", variables.routeId] }),
+      ]);
+    },
+    onError: e => setError(message(e)),
+  });
+
+  const changeStopState = useMutation({
+    mutationFn: async ({ routeId, stopId, action }: { routeId: string; stopId: string; action: "arrive" | "complete" | "skip" }) =>
+      api.patch(`/routes/${encodeURIComponent(routeId)}/stops/${encodeURIComponent(stopId)}/state`, { action }),
+    onSuccess: async (_data, variables) => {
+      setError("");
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["field-route-stops", variables.routeId] }),
+        client.invalidateQueries({ queryKey: ["field-routes"] }),
+      ]);
+    },
+    onError: e => setError(message(e)),
+  });
+
   const addStop = useMutation({
     mutationFn: async ({ routeId, values, sequence }: { routeId: string; values: StopForm; sequence: number }) => {
       const latitude = Number(values.latitude);
@@ -180,7 +228,7 @@ export default function RouteTerritoryManagementPage({ initialTab = "routes" }: 
         <button className="rt-primary" disabled={createTerritory.isPending || !territoryForm.branchId || !territoryForm.name.trim() || !territoryForm.code.trim()}>{createTerritory.isPending ? "Creating…" : "Create territory"}</button>
       </form>
       <div className="rt-records"><div className="rt-section-title"><div><span>REGIONAL COVERAGE</span><h2>Territories</h2></div><span>{territories.length} records</span></div>
-        {territories.length === 0 ? <div className="rt-empty">No territories have been created for your permitted organisation scope.</div> : territories.map(t => <article className="rt-territory" key={t.id}><div className="rt-territory-icon"><MapPin/></div><div className="rt-territory-main"><strong>{t.name}</strong><span>{t.code} · {branches.find(b => b.id === t.branchId)?.name ?? "Branch"}</span>{t.description && <p>{t.description}</p>}</div><div className="rt-territory-meta"><b>{t.employeeCount ?? 0}</b><span>Employees</span><b>{t.routeCount ?? 0}</b><span>Routes</span></div><i className={/active/i.test(t.status ?? "active") ? "rt-status-on" : "rt-status-off"}/></article>)}
+        {territories.length === 0 ? <div className="rt-empty">No territories have been created for your permitted organisation scope.</div> : territories.map(t => <article className="rt-territory" key={t.id}><div className="rt-territory-icon"><MapPin/></div><div className="rt-territory-main"><strong>{t.name}</strong><span>{t.code} · {branches.find(b => b.id === t.branchId)?.name ?? "Branch"}</span>{t.description && <p>{t.description}</p>}</div><div className="rt-territory-meta"><b>{t.employeeCount ?? 0}</b><span>Employees</span><b>{t.routeCount ?? 0}</b><span>Routes</span></div><span className={t.isActive ? "rt-status-on" : "rt-status-off"}>{t.isActive ? "Active" : "Inactive"}</span>{t.isActive && <button type="button" className="module-refresh" disabled={deactivateTerritory.isPending} onClick={() => { if (window.confirm(`Deactivate territory ${t.name}? Existing route history will be retained.`)) deactivateTerritory.mutate(t.id); }}>Deactivate</button>}</article>)}
       </div>
     </div> : <div className="rt-grid">
       <form className="rt-form" onSubmit={event => { event.preventDefault(); createRoute.mutate(); }}>
@@ -201,8 +249,14 @@ export default function RouteTerritoryManagementPage({ initialTab = "routes" }: 
           return <article className="rt-route" key={route.id}>
             <div className="rt-route-head"><div><strong>{route.name}</strong><span><CalendarDays size={12}/> {route.plannedDate ? new Date(route.plannedDate).toLocaleDateString() : "Date not set"} · {territory?.name ?? "Unassigned territory"}</span></div><span className="rt-route-status">{route.status}</span></div>
             <div className="rt-route-assignment"><Users size={14}/>{employee ? `${employee.firstName} ${employee.lastName}` : route.employeeId || "Employee details unavailable"}<span>{stopQueries[routes.indexOf(route)]?.isLoading ? "Loading stops…" : `${stops.length} stops`}</span></div>
+            <div className="rt-route-actions">
+              {route.status === "Draft" && <button type="button" className="module-refresh" disabled={changeRouteState.isPending || stops.length === 0} onClick={() => changeRouteState.mutate({ routeId: route.id, action: "publish" })}>Publish</button>}
+              {route.status === "Published" && <button type="button" className="module-refresh" disabled={changeRouteState.isPending} onClick={() => changeRouteState.mutate({ routeId: route.id, action: "start" })}>Start route</button>}
+              {route.status === "InProgress" && <button type="button" className="module-refresh" disabled={changeRouteState.isPending || stops.some(s => !/completed|skipped/i.test(s.status ?? ""))} onClick={() => changeRouteState.mutate({ routeId: route.id, action: "complete" })}>Complete route</button>}
+              {!/completed|cancelled/i.test(route.status) && <button type="button" className="module-refresh" disabled={changeRouteState.isPending} onClick={() => { if (window.confirm(`Cancel route ${route.name}?`)) changeRouteState.mutate({ routeId: route.id, action: "cancel" }); }}>Cancel route</button>}
+            </div>
             <ol className="rt-stop-list">{stops.map(stop => <li key={stop.id}><span className="rt-stop-number">{stop.sequence}</span><div><strong>{stop.title}</strong><span>{stop.address}</span><small>{stop.latitude.toFixed(5)}, {stop.longitude.toFixed(5)}</small></div><i>{stop.status ?? "Planned"}</i></li>)}</ol>
-            <form className="rt-add-stop" onSubmit={e => { e.preventDefault(); addStop.mutate({ routeId: route.id, values: stopForm, sequence: stops.length + 1 }); }}>
+            <form className="rt-add-stop" onSubmit={e => { e.preventDefault(); addStop.mutate({ routeId: route.id, values: stopForm, sequence: Math.max(0, ...stops.map(stop => stop.sequence)) + 1 }); }}>
               <strong>Add customer stop</strong><div className="rt-stop-fields"><input required aria-label="Stop title" placeholder="Customer / location" value={stopForm.title} onChange={e => setStopForms(v => ({ ...v, [route.id]: { ...stopForm, title: e.target.value } }))}/><input required aria-label="Address" placeholder="Address" value={stopForm.address} onChange={e => setStopForms(v => ({ ...v, [route.id]: { ...stopForm, address: e.target.value } }))}/><input required aria-label="Latitude" placeholder="Latitude" inputMode="decimal" value={stopForm.latitude} onChange={e => setStopForms(v => ({ ...v, [route.id]: { ...stopForm, latitude: e.target.value } }))}/><input required aria-label="Longitude" placeholder="Longitude" inputMode="decimal" value={stopForm.longitude} onChange={e => setStopForms(v => ({ ...v, [route.id]: { ...stopForm, longitude: e.target.value } }))}/></div><button disabled={addStop.isPending || !stopForm.title.trim() || !stopForm.address.trim() || !stopForm.latitude.trim() || !stopForm.longitude.trim()}><Plus size={13}/> Add stop</button>
             </form>
           </article>;
