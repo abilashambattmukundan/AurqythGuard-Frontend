@@ -34,6 +34,7 @@ const PlatformPortal = lazy(() => import("./features/platform/PlatformPortal"));
 const PlatformAdministrationPage = lazy(() => import("./features/platform/PlatformAdministrationPage"));
 const PlatformSupportDeskPage = lazy(() => import("./features/platform/PlatformSupportDeskPage"));
 const PlatformBillingInvoicesPage = lazy(() => import("./features/platform/PlatformBillingInvoicesPage"));
+const PlatformSubscriptionsPage = lazy(() => import("./features/platform/PlatformSubscriptionsPage"));
 const TenantBillingInvoicesPage = lazy(() => import("./features/billing/TenantBillingInvoicesPage"));
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
@@ -296,6 +297,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <PlatformPortal onNavigate={setActive} />
           ) : portal === "platform" && active === "Support desk" ? (
             <PlatformSupportDeskPage />
+          ) : portal === "platform" && active === "Subscriptions" ? (
+            <PlatformSubscriptionsPage />
           ) : portal === "platform" && active === "Billing & invoices" ? (
             <PlatformBillingInvoicesPage />
           ) : portal === "platform" ? (
