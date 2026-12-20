@@ -3,10 +3,10 @@ import type { FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Fingerprint, ShieldCheck, Sparkles } from "lucide-react";
 import { api, clearAccessToken, setAccessToken } from "../../lib/api";
 import { signInWithEntra } from "../../lib/entra";
-import { getCurrentSession, type ValidatedSession } from "../../lib/session";
+import { getCurrentSession, type ValidatedSession } from "../../lib/session";\nimport CustomerAccessForm from "./CustomerAccessForm";
 
 export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSession)=>void}) {
-  const [tenantCode,setTenantCode]=useState("");
+  const [customerMode,setCustomerMode]=useState(false);\n  const [tenantCode,setTenantCode]=useState("");
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [mfaCode,setMfaCode]=useState("");
@@ -54,7 +54,7 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
         <div className="auth-feature"><div><ShieldCheck size={17}/></div><span><strong>Built around trust</strong><small>Permission-aware operations and explainable verification.</small></span></div>
         <div className="auth-feature"><div><Fingerprint size={17}/></div><span><strong>Privacy by design</strong><small>Work-mode controls respect authorized schedules.</small></span></div>
       </section>
-      <section className="auth-card">
+      {customerMode ? <CustomerAccessForm onSuccess={onSuccess}/> : <section className="auth-card">
         <div className="auth-card-head"><span>WELCOME BACK</span><h2>Sign in to your workspace</h2><p>Employees and customers use their organisation-issued credentials.</p></div>
         <button type="button" className="auth-submit" onClick={adminSignIn} disabled={entraLoading} style={{marginBottom:18,justifyContent:"center"}}>{entraLoading?"Connecting to Microsoft…":"Administrator sign in with Microsoft"} <ShieldCheck size={16}/></button>
         <div className="auth-card-head"><span>EMPLOYEE & CUSTOMER ACCESS</span><h2>Organisation account</h2></div>
