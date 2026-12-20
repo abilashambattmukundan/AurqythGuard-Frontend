@@ -25,6 +25,7 @@ const HRManagementPage = lazy(() => import("./features/hr/HRManagementPage"));
 const DocumentsPayrollPage = lazy(() => import("./features/hr/DocumentsPayrollPage"));
 const EmployeeSelfServicePage = lazy(() => import("./features/employee/EmployeeSelfServicePage"));
 const CustomerPortal = lazy(() => import("./features/customer/CustomerPortal"));
+const CustomerQrIssuerPage = lazy(() => import("./features/customer/CustomerQrIssuerPage"));
 const InvestigationCentrePage = lazy(() => import("./features/investigations/InvestigationCentrePage"));
 const SupportDeskPage = lazy(() => import("./features/support/SupportDeskPage"));
 const NotificationInboxPage = lazy(() => import("./features/notifications/NotificationInboxPage"));
@@ -286,6 +287,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <PlatformPortal onNavigate={setActive} />
           ) : portal === "platform" ? (
             <PlatformAdministrationPage activeSection={active} />
+          ) : portal === "company" && active === "Customer QR codes" ? (
+            <CustomerQrIssuerPage />
           ) : portal === "company" && active === "Live operations" ? (
             <LiveOperationsPage />
           ) : portal === "company" && active === "Employee devices" ? (
