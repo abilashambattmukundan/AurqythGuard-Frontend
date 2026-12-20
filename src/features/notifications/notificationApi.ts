@@ -33,16 +33,20 @@ function itemsOf(data: unknown): NotificationItem[] {
 
 /** Retrieves only notifications visible to the authenticated user. */
 export async function getNotifications(take = 10): Promise<NotificationItem[]> {
-  const response = await api.get("/notifications/inbox", { params: { take } });
-  return itemsOf(response.data);
+  const response = await api.get("/notifications/inbox", { params: { page: 1, pageSize: Math.min(Math.max(take, 1), 100) } });
+  return itemsOf<Record<string, unknown>>(response.data).map(item => ({
+    id: String(item.id ?? ""), title: String(item.title ?? ""), message: String(item.body ?? ""),
+    createdAt: String(item.createdAt ?? ""), severity: "info" as const,
+    read: Boolean(item.isRead ?? item.readAt), category: typeof item.category === "string" ? item.category : undefined,
+  }));
 }
 
 export async function markNotificationRead(notificationId: string): Promise<void> {
-  await api.patch(`/notifications/${encodeURIComponent(notificationId)}/read`);
+  await api.patch(`/notifications/inbox/${encodeURIComponent(notificationId)}/read`);
 }
 
 export async function acknowledgeNotification(notificationId: string): Promise<void> {
-  await api.post(`/notifications/${encodeURIComponent(notificationId)}/acknowledgement`);
+  await api.patch(`/notifications/inbox/${encodeURIComponent(notificationId)}/read`);
 }
 
 export async function getNotificationPreferences(): Promise<NotificationPreferences> {
