@@ -33,6 +33,7 @@ const ReportsAnalyticsPage = lazy(() => import("./features/reports/ReportsAnalyt
 const PlatformPortal = lazy(() => import("./features/platform/PlatformPortal"));
 const PlatformAdministrationPage = lazy(() => import("./features/platform/PlatformAdministrationPage"));
 const PlatformSupportDeskPage = lazy(() => import("./features/platform/PlatformSupportDeskPage"));
+const PlatformSubscriptionsPage = lazy(() => import("./features/platform/PlatformSubscriptionsPage"));
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import { getNotifications } from "./features/notifications/notificationApi";
@@ -288,6 +289,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <PlatformPortal onNavigate={setActive} />
           ) : portal === "platform" && active === "Support desk" ? (
             <PlatformSupportDeskPage />
+          ) : portal === "platform" && active === "Subscriptions" ? (
+            <PlatformSubscriptionsPage />
           ) : portal === "platform" ? (
             <PlatformAdministrationPage activeSection={active} />
           ) : portal === "company" && active === "Customer QR codes" ? (
