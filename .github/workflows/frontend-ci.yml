@@ -6,6 +6,7 @@ on:
       - main
       - "fix/**"
       - "feature/**"
+      - "integration/complete-contract-gap-closure"
   pull_request:
     branches:
       - main
