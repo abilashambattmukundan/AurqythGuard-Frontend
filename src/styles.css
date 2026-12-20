@@ -356,3 +356,14 @@
   color: var(--text-muted, #94a3b8);
   font-size: 0.9rem;
 }
+
+.platform-admin-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.platform-admin-toolbar select{min-height:35px;border:0;background:transparent;color:var(--text,#f4f7fa);font:inherit;font-size:10px;outline:0}
+.platform-admin-form-grid select{width:100%;min-height:39px;padding:0 10px;border:1px solid var(--line,rgba(255,255,255,.13));border-radius:8px;background:#0b1727;color:var(--text,#f4f7fa);font:inherit;font-size:11px}
+.platform-admin-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:18px 20px}
+.platform-admin-detail-grid>div{display:flex;flex-direction:column;gap:5px;padding:11px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:8px;background:rgba(255,255,255,.025)}
+.platform-admin-detail-grid span{font-size:9px;color:var(--muted,#8e9aaa)}
+.platform-admin-detail-grid strong{font-size:11px;overflow-wrap:anywhere}
+.platform-admin-modal>p{margin-left:20px;margin-right:20px}
+.platform-admin-modal .platform-admin-modal-actions{margin:0 20px 18px}
+@media(max-width:700px){.platform-admin-heading-actions{width:100%}.platform-admin-heading-actions button{flex:1}.platform-admin-detail-grid{grid-template-columns:1fr}}
