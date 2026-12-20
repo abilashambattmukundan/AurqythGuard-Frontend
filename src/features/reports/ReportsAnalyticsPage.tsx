@@ -1,9 +1,9 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, BarChart3, CalendarDays, Download, FileSpreadsheet, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, CalendarDays, Download, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { downloadReportExport, getReportsAnalytics, type ReportBreakdown } from "./reportsApi";
+import { downloadReportExport, getReportsAnalytics, type ReportExport } from "./reportsApi";
 import { formatMetric, validateReportFilters, type ReportFilters } from "./reportPolicy";
 
 type ReportKind = "overview" | "performance" | "daily" | "advanced" | "territory";
@@ -21,23 +21,16 @@ function metricIcon(key: string) {
   if (/attendance|rate/i.test(key)) return CalendarDays;
   return BarChart3;
 }
-function BreakdownTable({ title, rows }: { title: string; rows: ReportBreakdown[] }) {
-  return <article className="report-panel">
-    <div className="report-panel-heading"><div><h2>{title}</h2><p>Values returned by the reporting service.</p></div><Users size={17}/></div>
-    {rows.length ? <div className="report-table-wrap"><table><thead><tr><th>Name</th><th>Verified visits</th><th>Attendance</th><th>Tasks completed</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td>{row.label}</td><td>{formatMetric(row.visits)}</td><td>{formatMetric(row.attendanceRate)}%</td><td>{formatMetric(row.tasksCompleted)}</td></tr>)}</tbody></table></div> : <div className="report-empty">No breakdown data was returned for this period.</div>}
-  </article>;
-}
-
 export default function ReportsAnalyticsPage({ reportKind = "overview" }: { reportKind?: ReportKind }) {
   const now = new Date();
-  const [filters, setFilters] = useState<ReportFilters>({ from: dateValue(new Date(now.getFullYear(), now.getMonth(), 1)), to: dateValue(now), branchId: "", employeeId: "", departmentId: "" });
+  const [filters, setFilters] = useState<ReportFilters>({ from: dateValue(new Date(now.getFullYear(), now.getMonth(), 1)), to: dateValue(now), branchId: "" });
   const [filterError, setFilterError] = useState("");
   const [exportError, setExportError] = useState("");
   const title = reportTitles[reportKind];
   const validation = useMemo(() => validateReportFilters(filters), [filters]);
   const analytics = useQuery({ queryKey: ["reports-analytics", filters], queryFn: () => getReportsAnalytics(filters), enabled: !validation, retry: false });
   const exportMutation = useMutation({
-    mutationFn: (format: "csv" | "xlsx") => downloadReportExport(filters, format),
+    mutationFn: (dataset: ReportExport) => downloadReportExport(filters, dataset),
     onError: () => setExportError("The export could not be generated. Check export permissions and try again."),
     onSuccess: () => setExportError(""),
   });
@@ -55,8 +48,11 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
       <div><div className="module-kicker"><BarChart3 size={13}/> WORKFORCE INTELLIGENCE</div><h1>{title.title}<span>.</span></h1><p>{title.description}</p></div>
       <div className="module-heading-actions">
         <button className="module-refresh" onClick={() => void analytics.refetch()} disabled={analytics.isFetching}><RefreshCw size={14}/> Refresh</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("csv")} disabled={exportMutation.isPending || Boolean(validation)}><Download size={14}/> CSV</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("xlsx")} disabled={exportMutation.isPending || Boolean(validation)}><FileSpreadsheet size={14}/> Excel</button>
+        <button className="module-refresh" onClick={() => exportMutation.mutate("attendance")} disabled={exportMutation.isPending || Boolean(validation)}><Download size={14}/> Attendance CSV</button>
+        <button className="module-refresh" onClick={() => exportMutation.mutate("employees")} disabled={exportMutation.isPending || Boolean(validation)}>Employees CSV</button>
+        <button className="module-refresh" onClick={() => exportMutation.mutate("crm-leads")} disabled={exportMutation.isPending || Boolean(validation)}>CRM CSV</button>
+        <button className="module-refresh" onClick={() => exportMutation.mutate("visits")} disabled={exportMutation.isPending || Boolean(validation)}>Visits CSV</button>
+        <button className="module-refresh" onClick={() => exportMutation.mutate("expenses")} disabled={exportMutation.isPending || Boolean(validation)}>Expenses CSV</button>
       </div>
     </div>
 
@@ -66,8 +62,6 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
         <label>From<input type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => update("from", event.target.value)}/></label>
         <label>To<input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => update("to", event.target.value)}/></label>
         <label>Branch ID<input value={filters.branchId} onChange={(event) => update("branchId", event.target.value)} placeholder="All branches"/></label>
-        <label>Employee ID<input value={filters.employeeId} onChange={(event) => update("employeeId", event.target.value)} placeholder="All employees"/></label>
-        <label>Department ID<input value={filters.departmentId} onChange={(event) => update("departmentId", event.target.value)} placeholder="All departments"/></label>
         <button className="platform-admin-primary" onClick={applyFilters} disabled={Boolean(validation)}>Apply filters</button>
       </div>
       {(filterError || validation) && <div className="report-error"><AlertTriangle size={14}/>{filterError || validation}</div>}
@@ -78,17 +72,14 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
       <div className="report-data-meta"><span><ShieldCheck size={13}/> Tenant and role scoped</span><span>Generated {new Date(analytics.data.generatedAt).toLocaleString("en-IN")}</span></div>
       {metrics.length ? <div className="report-summary-grid">{metrics.map((metric) => { const Icon = metricIcon(metric.key); return <article key={metric.key}><span>{metric.label}</span><strong>{formatMetric(metric.value)}{metric.unit ?? ""}</strong><small>{metric.previousValue === null || metric.previousValue === undefined ? "No comparison supplied" : `Previous period: ${formatMetric(metric.previousValue)}${metric.unit ?? ""}`}</small><Icon size={17}/></article>; })}</div> : <div className="report-panel report-empty">No KPI metrics were returned for this period.</div>}
       <article className="report-panel report-chart-panel">
-        <div className="report-panel-heading"><div><h2>Operational trend</h2><p>Verified visits, attendance and completed tasks.</p></div><Activity size={17}/></div>
+        <div className="report-panel-heading"><div><h2>Operational trend</h2><p>Daily attendance events returned by the backend.</p></div><Activity size={17}/></div>
         {trend.length ? <div className="report-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{ top: 8, right: 10, left: -16, bottom: 0 }}>
           <defs><linearGradient id="reportVisitsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#56dce9" stopOpacity={.28}/><stop offset="95%" stopColor="#56dce9" stopOpacity={0}/></linearGradient></defs>
-          <CartesianGrid stroke="#ffffff" strokeOpacity={.07} vertical={false}/><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><Tooltip contentStyle={{ background: "#111b2b", border: "1px solid #2a3a50", borderRadius: 10, color: "#fff" }}/><Area type="monotone" dataKey="visits" name="Visits" stroke="#56dce9" fill="url(#reportVisitsFill)"/><Area type="monotone" dataKey="attendance" name="Attendance" stroke="#a78bfa" fill="transparent"/><Area type="monotone" dataKey="tasksCompleted" name="Tasks completed" stroke="#58d6a1" fill="transparent"/>
+          <CartesianGrid stroke="#ffffff" strokeOpacity={.07} vertical={false}/><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><Tooltip contentStyle={{ background: "#111b2b", border: "1px solid #2a3a50", borderRadius: 10, color: "#fff" }}/><Area type="monotone" dataKey="attendance" name="Attendance events" stroke="#a78bfa" fill="url(#reportVisitsFill)"/>
         </AreaChart></ResponsiveContainer></div> : <div className="report-empty">No trend points were returned for this period.</div>}
       </article>
-      <div className="report-breakdown-grid">
-        <BreakdownTable title="Branch / territory breakdown" rows={analytics.data.branchBreakdown ?? []}/>
-        <BreakdownTable title="Department breakdown" rows={analytics.data.departmentBreakdown ?? []}/>
-      </div>
+
     </> : <div className="report-panel report-empty"><BarChart3 size={22}/><strong>No analytics available</strong><span>The reporting API did not return data for this period.</span></div>}
-    <p className="report-footnote"><ShieldCheck size={14}/> Reports contain aggregated data returned by the backend. CSV and Excel exports are generated server-side and must enforce the same tenant, branch and role permissions as the report query.</p>
+    <p className="report-footnote"><ShieldCheck size={14}/> Reports use the backend overview, attendance, CRM and visit endpoints. CSV exports are generated server-side with tenant and branch permission checks.</p>
   </section>;
 }
