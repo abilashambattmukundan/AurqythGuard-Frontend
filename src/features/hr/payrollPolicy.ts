@@ -13,8 +13,8 @@ export interface PayrollDraft {
     kind: "Earning" | "Deduction" | "EmployerContribution";
     method: "Fixed" | "PercentageOfBasic" | "PercentageOfGross";
     value: number;
-    taxable: boolean;
-    prorate: boolean;
+    isStatutory: boolean;
+    isTaxable: boolean;
   }>;
 }
 
