@@ -21,12 +21,12 @@ export interface NotificationPreferences {
   categories: Record<string, boolean>;
 }
 
-function itemsOf(data: unknown): NotificationItem[] {
+function itemsOf<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as NotificationItem[];
   if (data && typeof data === "object") {
     const value = data as { items?: unknown; data?: unknown };
-    if (Array.isArray(value.items)) return value.items as NotificationItem[];
-    if (Array.isArray(value.data)) return value.data as NotificationItem[];
+    if (Array.isArray(value.items)) return value.items as T[];
+    if (Array.isArray(value.data)) return value.data as T[];
   }
   return [];
 }
@@ -37,7 +37,7 @@ export async function getNotifications(take = 10): Promise<NotificationItem[]> {
   return itemsOf<Record<string, unknown>>(response.data).map(item => ({
     id: String(item.id ?? ""), title: String(item.title ?? ""), message: String(item.body ?? ""),
     createdAt: String(item.createdAt ?? ""), severity: "info" as const,
-    read: Boolean(item.isRead ?? item.readAt), category: typeof item.category === "string" ? item.category : undefined,
+    read: Boolean(item.isRead ?? item.readAt ?? item.read), category: typeof item.category === "string" ? item.category : undefined,
   }));
 }
 
