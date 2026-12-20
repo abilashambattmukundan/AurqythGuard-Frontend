@@ -50,7 +50,7 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config as RetriableConfig | undefined;
     const url = config?.url ?? "";
-    const isAuthRoute = /\/identity\/(login|entra|refresh|bootstrap-owner|password-reset|invitations)|\/onboarding\/applications\/[^/]+\/verify-owner/.test(url);
+    const isAuthRoute = /\/identity\/(login|entra|refresh|bootstrap-owner|password-reset|invitations)|\/onboarding\/applications\/[^/]+\/verify-owner|\/platform\//.test(url);
     if (error.response?.status !== 401 || !config || config._aurqythRetried || isAuthRoute) {
       return Promise.reject(error);
     }
