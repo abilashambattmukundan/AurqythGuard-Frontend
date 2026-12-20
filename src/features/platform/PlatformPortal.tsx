@@ -1,15 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ArrowUpRight, Building2, Database, Globe2, Server, ShieldAlert, ShieldCheck, Users } from "lucide-react";
-import { api } from "../../lib/api";
+import { platformApi } from "../../lib/platformApi";
 
 type Row=Record<string,unknown>;
 function rowsOf(value:unknown):Row[]{if(Array.isArray(value))return value as Row[];if(value&&typeof value==="object"){const v=value as {items?:unknown;data?:unknown};if(Array.isArray(v.items))return v.items as Row[];if(Array.isArray(v.data))return v.data as Row[];}return [];}
 function valueOf(value:unknown,key:string):string{if(!value||typeof value!=="object")return "—";const v=(value as Row)[key];return v===undefined||v===null?"—":String(v);}
 const cardConfig=[["activeCompanies","Active companies",Building2],["registeredEmployees","Registered employees",Users],["availability","Platform availability",Activity],["eventsProcessed","Events processed",Database]] as const;
 export default function PlatformPortal({onNavigate}:{onNavigate:(page:string)=>void}){
- const overview=useQuery({queryKey:["platform-overview"],queryFn:async()=>{const r=await api.get("/platform/overview");return r.data;}});
- const tenants=useQuery({queryKey:["platform-tenants-preview"],queryFn:async()=>{const r=await api.get("/platform/tenants",{params:{limit:4,sort:"updatedAt:desc"}});return rowsOf(r.data);}});
- const health=useQuery({queryKey:["platform-health"],queryFn:async()=>{const r=await api.get("/platform/health");return rowsOf(r.data);}});
+ const overview=useQuery({queryKey:["platform-overview"],queryFn:async()=>{const r=await platformApi.get("/platform/overview");return r.data;}});
+ const tenants=useQuery({queryKey:["platform-tenants-preview"],queryFn:async()=>{const r=await platformApi.get("/platform/tenants",{params:{limit:4,sort:"updatedAt:desc"}});return rowsOf(r.data);}});
+ const health=useQuery({queryKey:["platform-health"],queryFn:async()=>{const r=await platformApi.get("/platform/health");return rowsOf(r.data);}});
  const tenantRows=tenants.data??[];
  const healthRows=health.data??[];
  const overviewData=(overview.data??{}) as Row;
