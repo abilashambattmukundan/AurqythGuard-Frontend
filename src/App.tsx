@@ -33,6 +33,7 @@ const ReportsAnalyticsPage = lazy(() => import("./features/reports/ReportsAnalyt
 const PlatformPortal = lazy(() => import("./features/platform/PlatformPortal"));
 const PlatformAdministrationPage = lazy(() => import("./features/platform/PlatformAdministrationPage"));
 const PlatformSupportDeskPage = lazy(() => import("./features/platform/PlatformSupportDeskPage"));
+const PlatformBillingInvoicesPage = lazy(() => import("./features/platform/PlatformBillingInvoicesPage"));
 import { getDashboardOverview } from "./features/dashboard/dashboardApi";
 import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
 import { getNotifications } from "./features/notifications/notificationApi";
@@ -113,6 +114,7 @@ const platformNav = [
     { label: "Platform overview", icon: LayoutDashboard },
     { label: "Companies", icon: Building2 },
     { label: "Subscriptions", icon: CreditCard },
+    { label: "Billing & invoices", icon: FileText },
     { label: "Usage & infrastructure", icon: Activity },
     { label: "Security centre", icon: Shield },
     { label: "Global audit log", icon: Fingerprint },
@@ -288,6 +290,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <PlatformPortal onNavigate={setActive} />
           ) : portal === "platform" && active === "Support desk" ? (
             <PlatformSupportDeskPage />
+          ) : portal === "platform" && active === "Billing & invoices" ? (
+            <PlatformBillingInvoicesPage />
           ) : portal === "platform" ? (
             <PlatformAdministrationPage activeSection={active} />
           ) : portal === "company" && active === "Customer QR codes" ? (
