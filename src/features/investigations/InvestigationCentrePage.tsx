@@ -5,7 +5,11 @@ import { api } from "../../lib/api";
 import InvestigationLifecyclePanel from "./InvestigationLifecyclePanel";
 
 type Row = Record<string, unknown>;
-type InvestigationDetail = { investigation?: Row; entries?: Row[] };
+type InvestigationDetail = {
+  investigation?: Row;
+  entries?: Row[];
+  outstandingWork?: { employeeExplanations: number; customerConfirmations: number; appeals: number; total: number };
+};
 
 function rowsOf(data: unknown): Row[] {
   if (Array.isArray(data)) return data as Row[];
@@ -218,8 +222,10 @@ export default function InvestigationCentrePage() {
                   <button className="module-create" disabled={reopenCase.isPending || !reopenRationale.trim()}>Reopen investigation</button>
                 </form>}
                 <div className="investigation-subject">
-                  <strong>Outstanding work</strong>
-                  <span>Employee explanations: {value((detail.data as Row | undefined), "outstandingWork") === "—" ? "See lifecycle records" : "Tracked below"}</span>
+                  <strong>Outstanding work · {detail.data?.outstandingWork?.total ?? 0} open items</strong>
+                  <span>Employee explanations: {detail.data?.outstandingWork?.employeeExplanations ?? 0}</span>
+                  <span>Customer confirmations: {detail.data?.outstandingWork?.customerConfirmations ?? 0}</span>
+                  <span>Submitted appeals: {detail.data?.outstandingWork?.appeals ?? 0}</span>
                   <span>Disposition: {value(investigation, "closureDisposition")}</span>
                   <span>Closure rationale: {value(investigation, "closureRationale")}</span>
                   <span>Reopening rationale: {value(investigation, "reopenRationale")}</span>
