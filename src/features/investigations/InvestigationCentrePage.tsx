@@ -213,7 +213,7 @@ export default function InvestigationCentrePage() {
                     <textarea required maxLength={2000} value={closureRationale} onChange={event => setClosureRationale(event.target.value)} placeholder="Explain the evidence reviewed and why this disposition is appropriate…" />
                   </label>
                   <p className="hr-policy-note">Closure is blocked until pending employee explanations, customer confirmations and appeals are resolved or cancelled.</p>
-                  <button className="module-create" disabled={closeCase.isPending || !closureRationale.trim()}>Close investigation</button>
+                  <button className="module-create" disabled={closeCase.isPending || !closureRationale.trim() || (detail.data?.outstandingWork?.total ?? 0) > 0}>Close investigation</button>
                 </form>}
                 {status.toLowerCase() === "closed" && <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); reopenCase.mutate(); }}>
                   <label>Mandatory reopening rationale
