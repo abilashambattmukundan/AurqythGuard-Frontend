@@ -27,7 +27,11 @@ export default function NotificationInboxPage() {
     mutationFn: markNotificationRead,
     onSuccess: refresh,
   });
-  const acknowledgeMutation = useMutation({\n    mutationFn: acknowledgeNotification,\n    onSuccess: refresh,\n  });\n  const rows = useMemo(() => filterNotifications(inbox.data ?? [], filter, search), [inbox.data, filter, search]);
+  const acknowledgeMutation = useMutation({
+    mutationFn: acknowledgeNotification,
+    onSuccess: refresh,
+  });
+  const rows = useMemo(() => filterNotifications(inbox.data ?? [], filter, search), [inbox.data, filter, search]);
   const unread = countUnreadNotifications(inbox.data ?? []);
 
 
@@ -55,11 +59,14 @@ export default function NotificationInboxPage() {
           <span className={`notification-severity severity-${item.severity}`}><Bell size={16}/></span>
           <div className="notification-copy"><div className="notification-title-line"><strong>{item.title}</strong><span>{item.severity}</span></div><p>{item.message}</p><small><Clock3 size={12}/> {formatDate(item.createdAt)} {item.category ? `· ${item.category}` : ""}</small></div>
           <div className="notification-actions">
-            {!item.read && <button disabled={readMutation.isPending} onClick={() => readMutation.mutate(item.id)}><Mail size={13}/> Mark read</button>}\n            {!item.acknowledged && <button disabled={acknowledgeMutation.isPending} onClick={() => acknowledgeMutation.mutate(item.id)}><ShieldCheck size={13}/> Acknowledge</button>}\n            {item.acknowledged && <span className="notification-acknowledged">Acknowledged</span>}
+            {!item.read && <button disabled={readMutation.isPending} onClick={() => readMutation.mutate(item.id)}><Mail size={13}/> Mark read</button>}
+            {!item.acknowledged && <button disabled={acknowledgeMutation.isPending} onClick={() => acknowledgeMutation.mutate(item.id)}><ShieldCheck size={13}/> Acknowledge</button>}
+            {item.acknowledged && <span className="notification-acknowledged">Acknowledged</span>}
           </div>
         </article>)}
       </div> : <div className="report-empty"><Bell size={22}/><strong>No notifications found</strong><span>There are no notifications matching this filter.</span></div>}
-      {readMutation.isError && <div className="report-error">The notification could not be marked as read. Refresh the inbox and try again.</div>}\n      {acknowledgeMutation.isError && <div className="report-error">The notification could not be acknowledged. Refresh the inbox and try again.</div>}
+      {readMutation.isError && <div className="report-error">The notification could not be marked as read. Refresh the inbox and try again.</div>}
+      {acknowledgeMutation.isError && <div className="report-error">The notification could not be acknowledged. Refresh the inbox and try again.</div>}
     </div>
     <p className="report-footnote"><ShieldCheck size={14}/> Notifications are retrieved, marked as read and acknowledged through the authenticated inbox API.</p>
   </section>;
