@@ -38,5 +38,11 @@ Server must validate date ranges, enforce tenant and branch scoping, authorize e
 ### `GET /reports/analytics/export`
 Uses the same filters plus `format=csv|xlsx`; returns a downloadable file with the correct content type and safe filename. Export must use the same query and authorization path as the analytics endpoint, audit the export, and prevent formula injection in CSV cells.
 
-## Implemented notification contract\n\nThe backend implements the notification inbox, unread count, idempotent read, explicit acknowledgement, archive, per-user channel/category preferences, tenant-scoped delivery receipts and signed provider receipts. The preferences contract is `GET/PUT /notifications/preferences`; acknowledgement is `POST /notifications/inbox/{id}/acknowledgement`. The backend stores preferences on the authenticated user record and never accepts a caller-selected user or tenant ID. Push/email delivery remains dependent on external provider configuration.\n\nThe analytics contract above is not fully implemented: the backend currently exposes overview, attendance, CRM and visit aggregates plus CSV exports. Do not call `/reports/analytics` or `/reports/analytics/export` until those endpoints and XLSX export are implemented.\n\n## Error contract
+## Implemented notification contract
+
+The backend implements the notification inbox, unread count, idempotent read, explicit acknowledgement, archive, per-user channel/category preferences, tenant-scoped delivery receipts and signed provider receipts. The preferences contract is `GET/PUT /notifications/preferences`; acknowledgement is `POST /notifications/inbox/{id}/acknowledgement`. The backend stores preferences on the authenticated user record and never accepts a caller-selected user or tenant ID. Push/email delivery remains dependent on external provider configuration.
+
+The analytics contract above is not fully implemented: the backend currently exposes overview, attendance, CRM and visit aggregates plus CSV exports. Do not call `/reports/analytics` or `/reports/analytics/export` until those endpoints and XLSX export are implemented.
+
+## Error contract
 Use standard API problem responses with stable error codes. `401` indicates expired authentication; `403` indicates insufficient permission; `400` indicates invalid filters; `404` for inaccessible resource IDs must not disclose cross-tenant existence. UI must never substitute demo figures for production API failures.
