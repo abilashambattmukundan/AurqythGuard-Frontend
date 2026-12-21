@@ -354,6 +354,14 @@ export default function SupportDeskPage() {
                   Assign ticket
                 </button>
 
+                <button className="module-create" disabled={investigation.isPending} onClick={() => setInvestigationOpen(value => !value)}>Open linked investigation</button>
+                {investigationOpen && <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); investigation.mutate(); }}>
+                  <label>Investigation title<input required maxLength={180} value={investigationTitle} onChange={event => setInvestigationTitle(event.target.value)} /></label>
+                  <label>Investigation summary<textarea required maxLength={5000} value={investigationSummary} onChange={event => setInvestigationSummary(event.target.value)} /></label>
+                  <button className="module-create" disabled={investigation.isPending || !investigationTitle.trim() || !investigationSummary.trim()}>Create investigation</button>
+                  {investigation.isError && <p className="customer-action-error">Investigation could not be created. Verify your permissions and retry.</p>}
+                </form>}
+
                 <div className="investigation-subject">
                   <strong>Ticket workflow</strong>
                   <span>
