@@ -80,6 +80,9 @@ export default function SupportDeskPage() {
   const [message, setMessage] = useState("");
   const [assignment, setAssignment] = useState("");
   const [notice, setNotice] = useState("");
+  const [investigationOpen, setInvestigationOpen] = useState(false);
+  const [investigationTitle, setInvestigationTitle] = useState("");
+  const [investigationSummary, setInvestigationSummary] = useState("");
 
   const queue = useQuery({
     queryKey: ["support-tickets"],
@@ -166,6 +169,21 @@ export default function SupportDeskPage() {
           queryKey: ["support-ticket", selectedId],
         }),
       ]);
+    },
+  });
+
+  const investigation = useMutation({
+    mutationFn: async () => {
+      if (!selectedId) throw new Error("Select a ticket first.");
+      return api.post(`/support/tickets/${encodeURIComponent(selectedId)}/investigations`, {
+        title: investigationTitle.trim(), summary: investigationSummary.trim(),
+      });
+    },
+    onSuccess: async () => {
+      setInvestigationOpen(false); setInvestigationTitle(""); setInvestigationSummary("");
+      setNotice("Investigation opened and linked to this support ticket.");
+      await client.invalidateQueries({ queryKey: ["investigation-cases"] });
+      await client.invalidateQueries({ queryKey: ["support-ticket", selectedId] });
     },
   });
 
