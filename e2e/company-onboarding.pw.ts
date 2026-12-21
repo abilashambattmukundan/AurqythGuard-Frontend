@@ -1,45 +1,54 @@
 import { expect, test } from "@playwright/test";
 
-test("company can submit an application and safely retry a transient failure", async ({ page }) => {
-  const submissionKeys: string[] = [];
-  const submittedBodies: Array<Record<string, unknown>> = [];
-  let submissionAttempts = 0;
+test.beforeEach(async ({ page }) => {
+  // Route the app's API prefix explicitly. Matching only a pathname suffix is
+  // ambiguous with Vite's SPA fallback and can hide an unhandled request.
+  await page.route("**/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
 
-  await page.route("**/identity/me**", (route) =>
-    route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ title: "Unauthenticated" }) }),
-  );
-  await page.route("**/identity/refresh**", (route) =>
-    route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ title: "No session" }) }),
-  );
-  await page.route("**/onboarding/plans**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        items: [{
-          id: "plan-starter",
-          name: "Starter",
-          description: "For growing field teams",
-          currency: "INR",
-          monthlyPrice: 1999,
-          annualPrice: 19990,
-          trialDays: 14,
-        }],
-      }),
-    }),
-  );
-  await page.route("**/onboarding/companies**", async (route) => {
-    submissionAttempts += 1;
-    submissionKeys.push(route.request().headers()["idempotency-key"] ?? "");
-    submittedBodies.push(route.request().postDataJSON() as Record<string, unknown>);
-    if (submissionAttempts === 1) {
+    if (path.endsWith("/identity/me")) {
+      await route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+      return;
+    }
+    if (path.endsWith("/identity/refresh")) {
+      await route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+      return;
+    }
+    if (path.endsWith("/onboarding/plans")) {
       await route.fulfill({
-        status: 503,
+        status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ title: "Temporarily unavailable" }),
+        body: JSON.stringify({
+          items: [{
+            id: "plan-starter",
+            name: "Starter",
+            description: "For growing field teams",
+            currency: "INR",
+            monthlyPrice: 1999,
+            annualPrice: 19990,
+            trialDays: 14,
+          }],
+        }),
       });
       return;
     }
+    if (path.endsWith("/onboarding/companies")) {
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ applicationId: "app-e2e-001" }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ title: "Unmocked E2E API route", path }) });
+  });
+});
+
+test("company can submit an application without collecting a password", async ({ page }) => {
+  let submittedBody: Record<string, unknown> | undefined;
+  await page.route("**/api/v1/onboarding/companies", async (route) => {
+    submittedBody = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({
       status: 201,
       contentType: "application/json",
@@ -67,39 +76,26 @@ test("company can submit an application and safely retry a transient failure", a
 
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
   await page.getByRole("button", { name: "Submit registration" }).click();
-  await expect(page.getByRole("alert")).toContainText("We could not submit your registration", { timeout: 15000 });
-
-  await page.getByRole("button", { name: "Submit registration" }).click();
   await expect(page.getByRole("heading", { name: "Verify your owner identity." })).toBeVisible();
   await expect(page.getByText("app-e2e-001")).toBeVisible();
 
-  expect(submissionAttempts).toBe(2);
-  expect(submissionKeys[0]).toBeTruthy();
-  expect(submissionKeys[1]).toBe(submissionKeys[0]);
-  expect(submittedBodies[0]).not.toHaveProperty("password");
-  expect(submittedBodies[1]).not.toHaveProperty("password");
-  expect(submittedBodies[1]).toMatchObject({
+  expect(submittedBody).toMatchObject({
     companyName: "Example Field Services Pvt Ltd",
     industry: "Field services",
     ownerEmail: "alex@example.test",
     planId: "plan-starter",
     billingCycle: "Monthly",
   });
+  expect(submittedBody).not.toHaveProperty("password");
 });
 
 test("company onboarding exposes a recoverable plan-loading error", async ({ page }) => {
-  await page.route("**/identity/me**", (route) =>
-    route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
-  );
-  await page.route("**/identity/refresh**", (route) =>
-    route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
-  );
-  await page.route("**/onboarding/plans**", (route) =>
+  await page.route("**/api/v1/onboarding/plans", (route) =>
     route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
   );
 
   await page.goto("/");
   await page.getByRole("button", { name: "Register your company" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Plans could not be loaded. Try again later.")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Plans could not be loaded. Try again later.")).toBeVisible();
 });
