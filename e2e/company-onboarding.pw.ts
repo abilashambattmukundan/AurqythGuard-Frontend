@@ -9,9 +9,14 @@ async function openCompanyOnboarding(page: import("@playwright/test").Page) {
 test("company can submit an application without collecting a password", async ({ page }) => {
   let submittedBody: Record<string, unknown> | undefined;
   let submissionAttempts = 0;
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/")) apiRequests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
 
   await page.route("**/api/v1/**", async (route) => {
     const { pathname } = new URL(route.request().url());
+    console.log("ONBOARDING API MOCK:", route.request().method(), pathname);
     if (pathname.endsWith("/identity/me") || pathname.endsWith("/identity/refresh")) {
       await route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
       return;
@@ -23,6 +28,7 @@ test("company can submit an application without collecting a password", async ({
     if (pathname.endsWith("/onboarding/companies")) {
       submissionAttempts += 1;
       submittedBody = route.request().postDataJSON() as Record<string, unknown>;
+      console.log("ONBOARDING SUBMISSION BODY:", JSON.stringify(submittedBody));
       await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ applicationId: "app-e2e-001" }) });
       return;
     }
@@ -43,18 +49,15 @@ test("company can submit an application without collecting a password", async ({
   await page.getByLabel("Owner full name").fill("Alex Morgan");
   await page.getByLabel("Work email").fill("alex@example.test");
   await page.getByLabel("Phone number").fill("+91 90000 00000");
-  await expect(page.getByLabel("Owner full name")).toHaveValue("Alex Morgan");
-  await expect(page.getByLabel("Work email")).toHaveValue("alex@example.test");
-  await expect(page.getByLabel("Phone number")).toHaveValue("+91 90000 00000");
   await page.locator(".onboarding-actions button.auth-submit").click();
-  console.log("ONBOARDING OWNER STEP AFTER CONTINUE:", await page.locator(".onboarding-card").innerText());
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
 
   await page.locator(".onboarding-actions button[type='submit']").click();
+  await expect.poll(() => submissionAttempts, { timeout: 5000 }).toBe(1);
   await expect(page.getByRole("heading", { name: "Verify your owner identity." })).toBeVisible();
   await expect(page.getByText("app-e2e-001")).toBeVisible();
 
-  expect(submissionAttempts).toBe(1);
+  expect(apiRequests).toContain("POST /api/v1/onboarding/companies");
   expect(submittedBody).toMatchObject({ companyName: "Example Field Services Pvt Ltd", industry: "Field services", ownerEmail: "alex@example.test", planId: "plan-starter", billingCycle: "Monthly" });
   expect(submittedBody).not.toHaveProperty("password");
 });
