@@ -203,7 +203,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       const branchId = String(employee?.branchId ?? "");
       const amount = Number(taxDraft.amount);
       if (!branchId) throw new Error("Select an employee with a branch.");
-      if (!taxDraft.name.trim() || !taxDraft.code.trim() || !taxDraft.componentName.trim() || !Number.isFinite(amount) || amount < 0) {
+      if (!taxDraft.name.trim() || !taxDraft.code.trim() || !taxDraft.componentName.trim() || !taxDraft.amount.trim() || !Number.isFinite(amount) || amount < 0) {
         throw new Error("Enter a valid configuration name, component code, component name and non-negative amount.");
       }
       return api.post("/payroll/tax-configurations", {
