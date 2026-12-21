@@ -83,3 +83,16 @@ Payroll records should contain itemized earnings and deductions, employer contri
 - Apply retention schedules, legal holds, access logging, export controls and privacy/deletion workflows.
 - Never expose payroll data across employees, branches or tenants.
 - All monetary calculations use decimal precision and currency-specific rounding on the server.
+
+
+## Implemented statutory tax configuration contract (paired feature branches)
+
+The backend feature branch adds:
+
+| Method | Route | Permission | Purpose |
+|---|---|---|---|
+| GET | `/payroll/tax-configurations?branchId=` | `payroll.tax.manage` | List branch tax configurations |
+| POST | `/payroll/tax-configurations` | `payroll.tax.manage` | Create an effective-dated configuration |
+| POST | `/payroll/tax-configurations/{configurationId}/deactivate` | `payroll.tax.manage` | Deactivate a configuration while preserving history |
+
+Create request: `branchId`, `name`, `effectiveFrom`, optional `effectiveTo`, and `components`. Tax configurations accept statutory employee-deduction components only. Supported calculation methods follow the payroll component contract (`Fixed`, `PercentageOfBasic`, `PercentageOfGross`). The server selects the active branch configuration effective on the payroll period start date, appends its components to the salary-structure or request components, and records configuration ID/version/name in the immutable calculation snapshot. No jurisdiction-specific tax rates are hardcoded; tenant administrators must supply and verify applicable rules.
