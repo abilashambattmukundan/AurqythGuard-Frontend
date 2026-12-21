@@ -27,14 +27,14 @@ export interface ReportMetric {
 }
 export interface ReportTrendPoint {
   date: string;
-  attendance: number;
+  value: number;
 }
 export interface ReportsAnalytics {
   generatedAt: string;
   metrics: ReportMetric[];
   trend: ReportTrendPoint[];
-  crm: CrmResponse;
-  visits: VisitsResponse;
+  crm?: CrmResponse;
+  visits?: VisitsResponse;
 }
 
 export async function getReportsAnalytics(filters: ReportFilters): Promise<ReportsAnalytics> {
@@ -56,9 +56,42 @@ export async function getReportsAnalytics(filters: ReportFilters): Promise<Repor
       { key: "visits", label: "Scheduled visits", value: visits.data.total },
       { key: "expensesAwaitingReview", label: "Expenses awaiting review", value: data.expensesAwaitingReview },
     ],
-    trend: attendance.data.daily.map((item) => ({ date: String(item.date).slice(0, 10), attendance: item.total })),
+    trend: attendance.data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.total })),
     crm: crm.data,
     visits: visits.data,
+  };
+}
+
+
+type PerformanceResponse = {
+  generatedAt: string;
+  totals: {
+    assigned: number;
+    accepted: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+    overdue: number;
+    completionRate: number;
+  };
+  daily: Array<{ date: string; completed: number }>;
+};
+
+export async function getPerformanceAnalytics(filters: ReportFilters): Promise<ReportsAnalytics> {
+  const response = await api.get<PerformanceResponse>("/reports/performance", {
+    params: buildReportQuery(filters),
+  });
+  const data = response.data;
+  return {
+    generatedAt: data.generatedAt,
+    metrics: [
+      { key: "tasksAssigned", label: "Tasks assigned", value: data.totals.assigned },
+      { key: "tasksCompleted", label: "Tasks completed", value: data.totals.completed },
+      { key: "tasksInProgress", label: "Tasks in progress", value: data.totals.inProgress },
+      { key: "tasksOverdue", label: "Overdue tasks", value: data.totals.overdue },
+      { key: "taskCompletionRate", label: "Task completion rate", value: data.totals.completionRate, unit: "%" },
+    ],
+    trend: data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.completed })),
   };
 }
 
