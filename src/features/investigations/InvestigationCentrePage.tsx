@@ -97,14 +97,17 @@ export default function InvestigationCentrePage() {
       response: await api.get(`/support/investigations/${encodeURIComponent(selected!)}/evidence/${encodeURIComponent(entryId)}`, { responseType: "blob" }),
     }),
     onSuccess: ({ entryId, response }) => {
+      const disposition = response.headers?.["content-disposition"] as string | undefined;
+      const match = disposition?.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+      const fileName = match?.[1] ? decodeURIComponent(match[1].replace(/^"|"$/g, "")) : `investigation-evidence-${entryId}`;
       const url = URL.createObjectURL(response.data);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "investigation-evidence-" + entryId;
+      anchor.download = fileName;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
   });
   const transition = useMutation({
@@ -166,7 +169,7 @@ export default function InvestigationCentrePage() {
                     <strong>{value(entry, "entryType")}</strong>
                     <span>{value(entry, "body")}</span>
                     <small>{value(entry, "authorUserId")} · {dateLabel(value(entry, "createdAt"))}</small>
-                    {entry.evidenceReference ? <button type="button" className="module-refresh" disabled={downloadEvidence.isPending} onClick={() => downloadEvidence.mutate(String(entry.id))}><Download size={13} /> Download evidence file</button> : null}
+                    {value(entry, "entryType").toLowerCase() === "evidence" && entry.evidenceReference ? <button type="button" className="module-refresh" disabled={downloadEvidence.isPending} onClick={() => downloadEvidence.mutate(String(entry.id))}><Download size={13} /> Download evidence file</button> : null}
                   </article>
                 ))}
               </div>
