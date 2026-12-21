@@ -188,16 +188,21 @@ export async function getTerritoryAnalytics(filters: ReportFilters): Promise<Rep
 
 export type ReportExport = "attendance" | "employees" | "crm-leads" | "visits" | "expenses";
 
-export async function downloadReportExport(filters: ReportFilters, dataset: ReportExport): Promise<void> {
-  const response = await api.get(`/exports/${dataset}.csv`, {
+export type ReportExportFormat = "csv" | "xlsx";
+
+export async function downloadReportExport(filters: ReportFilters, dataset: ReportExport, format: ReportExportFormat = "csv"): Promise<void> {
+  const response = await api.get(`/exports/${dataset}.${format}`, {
     params: buildReportQuery(filters),
     responseType: "blob",
   });
-  const blob = new Blob([response.data], { type: "text/csv;charset=utf-8" });
+  const contentType = format === "xlsx"
+    ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    : "text/csv;charset=utf-8";
+  const blob = new Blob([response.data], { type: contentType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `aurqythguard-${dataset}-${filters.from}-to-${filters.to}.csv`;
+  anchor.download = `aurqythguard-${dataset}-${filters.from}-to-${filters.to}.${format}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
