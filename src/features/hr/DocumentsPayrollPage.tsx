@@ -42,7 +42,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     monthlyBasic: "", paidDays: "26", payableDays: "26", currency: "INR", reference: "",
   });
   const [periodFilter, setPeriodFilter] = useState(String(new Date().getFullYear()));
-  const [structureDraft, setStructureDraft] = useState({
+  const [taxDraft, setTaxDraft] = useState({ employeeId: "", name: "Statutory deductions", code: "STATUTORY_DEDUCTION", componentName: "Statutory deduction", amount: "", effectiveFrom: new Date().toISOString().slice(0, 10) });\n  const [structureDraft, setStructureDraft] = useState({
     employeeId: "", name: "Standard salary structure", monthlyBasic: "",
     currency: "INR", effectiveFrom: new Date().toISOString().slice(0, 10),
   });
@@ -69,6 +69,17 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       params: { employeeId: structureDraft.employeeId },
     })).data),
     enabled: tab === "payroll" && Boolean(structureDraft.employeeId),
+  });
+
+  const taxConfigurationsQuery = useQuery({
+    queryKey: ["payroll-tax-configurations", taxDraft.employeeId],
+    queryFn: async () => {
+      const employee = (employeesQuery.data ?? []).find((row) => String(row.id ?? "") === taxDraft.employeeId);
+      const branchId = String(employee?.branchId ?? "");
+      if (!branchId) return [];
+      return rowsOf((await api.get("/payroll/tax-configurations", { params: { branchId } })).data);
+    },
+    enabled: tab === "payroll" && Boolean(taxDraft.employeeId),
   });
 
   const uploadMutation = useMutation({
@@ -131,6 +142,30 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       await client.invalidateQueries({ queryKey: ["payroll-salary-structures", structureDraft.employeeId] });
     },
   });
+  const createTaxConfigurationMutation = useMutation({
+    mutationFn: async () => {
+      const employee = (employeesQuery.data ?? []).find((row) => String(row.id ?? "") === taxDraft.employeeId);
+      const branchId = String(employee?.branchId ?? "");
+      const amount = Number(taxDraft.amount);
+      if (!branchId) throw new Error("Select an employee with a branch.");
+      if (!taxDraft.name.trim() || !taxDraft.code.trim() || !taxDraft.componentName.trim() || !Number.isFinite(amount) || amount < 0) {
+        throw new Error("Enter a valid configuration name, component code, component name and non-negative amount.");
+      }
+      return api.post("/payroll/tax-configurations", {
+        branchId, name: taxDraft.name.trim(), effectiveFrom: taxDraft.effectiveFrom, effectiveTo: null,
+        components: [{ code: taxDraft.code.trim().toUpperCase(), name: taxDraft.componentName.trim(),
+          kind: "Deduction", method: "Fixed", value: amount, isStatutory: true, isTaxable: false }],
+      });
+    },
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["payroll-tax-configurations", taxDraft.employeeId] });
+    },
+  });
+  const deactivateTaxConfigurationMutation = useMutation({
+    mutationFn: async (id: string) => api.post(`/payroll/tax-configurations/${encodeURIComponent(id)}/deactivate`, {}),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["payroll-tax-configurations", taxDraft.employeeId] }),
+  });
+
   const deactivateSalaryStructureMutation = useMutation({
     mutationFn: async (id: string) => api.post(`/payroll/salary-structures/${encodeURIComponent(id)}/deactivate`, {}),
     onSuccess: () => client.invalidateQueries({ queryKey: ["payroll-salary-structures", structureDraft.employeeId] }),
@@ -222,6 +257,39 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
                 <small>Version {value(row, "version")} · {active ? "Active" : "Inactive"}</small>
               </div>
               {active && <button type="button" className="module-create" disabled={deactivateSalaryStructureMutation.isPending} onClick={() => deactivateSalaryStructureMutation.mutate(id)}>Deactivate</button>}
+            </article>;
+          })}
+        </div>}
+      </section>
+      <section className="hr-policy-note" aria-label="Statutory payroll tax configuration">
+        <strong>Statutory deduction configuration</strong>
+        <p>Configure branch-level statutory employee deductions with effective dates. Rates and applicability are supplied by your payroll administrator; verify current legal requirements before use.</p>
+        <div className="hr-form-grid">
+          <label>Branch via employee
+            <select value={taxDraft.employeeId} onChange={(event) => setTaxDraft((current) => ({ ...current, employeeId: event.target.value }))}>
+              <option value="">Select an employee</option>
+              {(employeesQuery.data ?? []).map((employee, index) => <option key={String(employee.id ?? index)} value={String(employee.id ?? "")}>{value(employee, "fullName", "displayName", "employeeCode")}</option>)}
+            </select>
+          </label>
+          <label>Configuration name<input value={taxDraft.name} maxLength={120} onChange={(event) => setTaxDraft((current) => ({ ...current, name: event.target.value }))}/></label>
+          <label>Deduction code<input value={taxDraft.code} maxLength={40} onChange={(event) => setTaxDraft((current) => ({ ...current, code: event.target.value.toUpperCase() }))}/></label>
+          <label>Deduction name<input value={taxDraft.componentName} maxLength={120} onChange={(event) => setTaxDraft((current) => ({ ...current, componentName: event.target.value }))}/></label>
+          <label>Fixed monthly amount<input type="number" min="0" step="0.01" value={taxDraft.amount} onChange={(event) => setTaxDraft((current) => ({ ...current, amount: event.target.value }))}/></label>
+          <label>Effective from<input type="date" value={taxDraft.effectiveFrom} onChange={(event) => setTaxDraft((current) => ({ ...current, effectiveFrom: event.target.value }))}/></label>
+          <div className="hr-form-actions"><button type="button" className="module-create" disabled={!taxDraft.employeeId || createTaxConfigurationMutation.isPending} onClick={() => createTaxConfigurationMutation.mutate()}>{createTaxConfigurationMutation.isPending ? "Saving…" : "Save statutory deduction"}</button></div>
+        </div>
+        {createTaxConfigurationMutation.isError && <p className="module-form-error">{createTaxConfigurationMutation.error instanceof Error ? createTaxConfigurationMutation.error.message : "Tax configuration could not be saved."}</p>}
+        {taxConfigurationsQuery.isError && <p className="module-form-error">Tax configurations unavailable. Verify payroll.tax.manage permission.</p>}
+        {taxConfigurationsQuery.data && taxConfigurationsQuery.data.length > 0 && <div className="hr-request-list">
+          {taxConfigurationsQuery.data.map((row, index) => {
+            const id = String(row.id ?? index);
+            const active = row.isActive === true;
+            return <article className="hr-request-row" key={id}>
+              <div className="hr-request-main"><strong>{value(row, "name")}</strong>
+                <span>Effective {value(row, "effectiveFrom")} · Version {value(row, "version")}</span>
+                <small>{active ? "Active" : "Inactive"} · {value(row, "componentsJson")}</small>
+              </div>
+              {active && <button type="button" className="module-create" disabled={deactivateTaxConfigurationMutation.isPending} onClick={() => deactivateTaxConfigurationMutation.mutate(id)}>Deactivate</button>}
             </article>;
           })}
         </div>}
