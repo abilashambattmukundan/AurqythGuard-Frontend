@@ -29,10 +29,16 @@ export interface ReportTrendPoint {
   date: string;
   value: number;
 }
+export interface ReportDetailTable {
+  title: string;
+  columns: Array<{ key: string; label: string }>;
+  rows: Array<Record<string, string | number>>;
+}
 export interface ReportsAnalytics {
   generatedAt: string;
   metrics: ReportMetric[];
   trend: ReportTrendPoint[];
+  details?: ReportDetailTable[];
   crm?: CrmResponse;
   visits?: VisitsResponse;
 }
@@ -92,6 +98,20 @@ export async function getPerformanceAnalytics(filters: ReportFilters): Promise<R
       { key: "taskCompletionRate", label: "Task completion rate", value: data.totals.completionRate, unit: "%" },
     ],
     trend: data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.completed })),
+    details: [{
+      title: "Employee task performance",
+      columns: [
+        { key: "employeeName", label: "Employee" }, { key: "employeeCode", label: "Code" },
+        { key: "assigned", label: "Assigned" }, { key: "completed", label: "Completed" },
+        { key: "inProgress", label: "In progress" }, { key: "overdue", label: "Overdue" },
+        { key: "completionRate", label: "Completion %" },
+      ],
+      rows: data.employees.map((employee) => ({
+        employeeName: employee.employeeName, employeeCode: employee.employeeCode,
+        assigned: employee.assigned, completed: employee.completed, inProgress: employee.inProgress,
+        overdue: employee.overdue, completionRate: employee.completionRate,
+      })),
+    }],
   };
 }
 
@@ -139,6 +159,20 @@ export async function getTerritoryAnalytics(filters: ReportFilters): Promise<Rep
       { key: "territoryCompletionRate", label: "Stop completion rate", value: data.totals.completionRate, unit: "%" },
     ],
     trend: data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.routes })),
+    details: [{
+      title: "Territory coverage",
+      columns: [
+        { key: "territoryName", label: "Territory" }, { key: "routes", label: "Routes" },
+        { key: "completedRoutes", label: "Routes completed" }, { key: "stops", label: "Stops" },
+        { key: "completedStops", label: "Stops completed" }, { key: "skippedStops", label: "Stops skipped" },
+        { key: "completionRate", label: "Completion %" },
+      ],
+      rows: data.territories.map((territory) => ({
+        territoryName: territory.territoryName, routes: territory.routes, completedRoutes: territory.completedRoutes,
+        stops: territory.stops, completedStops: territory.completedStops, skippedStops: territory.skippedStops,
+        completionRate: territory.completionRate,
+      })),
+    }],
   };
 }
 
