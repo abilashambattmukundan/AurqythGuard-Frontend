@@ -98,6 +98,12 @@ The backend feature branch adds:
 Create request: `branchId`, `name`, `effectiveFrom`, optional `effectiveTo`, and `components`. Tax configurations accept statutory employee-deduction components only. Supported calculation methods follow the payroll component contract (`Fixed`, `PercentageOfBasic`, `PercentageOfGross`). The server selects the active branch configuration effective on the payroll period start date, appends its components to the salary-structure or request components, and records configuration ID/version/name in the immutable calculation snapshot. No jurisdiction-specific tax rates are hardcoded; tenant administrators must supply and verify applicable rules.
 
 
+## Employee payroll self-service
+
+- `GET /payroll/me` returns only published payroll records for the authenticated employee (`id`, `year`, `month`, `netAmount`, `currency`, `state`, `publishedAt`). Tenant and employee ownership are derived from the authenticated actor; no employee ID is accepted from the client.
+- `GET /payroll/me/{payrollId}/pdf` returns a PDF only when the record belongs to the authenticated employee and is published.
+- Employee self-service displays records from the list endpoint and exposes PDF download only for published records.
+
 ## Published payslip PDF
 
 - `GET /api/v1/payroll/{payrollId}/payslip.pdf`
