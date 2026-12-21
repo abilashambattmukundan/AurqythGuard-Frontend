@@ -15,7 +15,7 @@ export default function InvestigationEmployeeRequests(){
  const appeals=useQuery({queryKey:["my-investigation-appeals"],queryFn:async()=>rowsOf((await api.get("/support/investigation-appeals/me")).data)});
  const respond=useMutation({mutationFn:async(id:string)=>{const response=(responses[id]??"").trim();if(!response)throw new Error("Enter your explanation.");return api.post(`/support/investigation-explanations/${encodeURIComponent(id)}/response`,{response});},onSuccess:async(_data,id)=>{setResponses(v=>({...v,[id]:""}));await client.invalidateQueries({queryKey:["my-investigation-explanations"]});}});
  const submitAppeal=useMutation({mutationFn:async()=>{if(!appeal.investigationId.trim()||!appeal.findingEntryId.trim()||!appeal.grounds.trim())throw new Error("Investigation ID, finding ID and appeal grounds are required.");return api.post(`/support/investigations/${encodeURIComponent(appeal.investigationId)}/appeals`,{findingEntryId:appeal.findingEntryId,grounds:appeal.grounds});},onSuccess:async()=>{setAppeal({investigationId:"",findingEntryId:"",grounds:""});await client.invalidateQueries({queryKey:["my-investigation-appeals"]});}});
- const visible=(requests.data?.length??0)>0||(appeals.data?.length??0)>0||requests.isLoading||appeals.isLoading;
+ const visible=(requests.data?.length??0)>0||(appeals.data?.length??0)>0||requests.isLoading||appeals.isLoading||requests.isError||appeals.isError;
  if(!visible)return null;
  return <section className="employee-self-card investigation-employee-requests">
   <div className="module-kicker"><ShieldCheck size={13}/> INVESTIGATION PARTICIPATION</div><h2>Requests & appeals</h2>
