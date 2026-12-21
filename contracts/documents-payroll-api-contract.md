@@ -36,6 +36,20 @@ Recommended endpoints:
 
 Document metadata should include `id`, `tenantId`, `branchId`, `employeeId`, `name`, `category`, `contentType`, `sizeBytes`, `sha256`, `version`, `reviewStatus`, `issuedAt`, `expiresAt`, `acknowledgementStatus`, `acknowledgedAt`, `signatureStatus`, `retentionUntil`, `createdAt`, and audit actor identifiers. Tenant and branch scope must be derived/validated server-side. Downloads must authorize every request and use short-lived access or streamed responses; do not expose storage keys.
 
+## Implemented payroll salary-structure contract (paired backend feature branch)
+
+The backend feature branch `feat/payroll-salary-structures` adds these endpoints:
+
+| Method | Route | Permission | Purpose |
+|---|---|---|---|
+| GET | `/payroll/salary-structures?branchId=&employeeId=` | `payroll.structure.manage` | List branch defaults and employee-specific structures |
+| POST | `/payroll/salary-structures` | `payroll.structure.manage` | Create a versioned salary structure |
+| POST | `/payroll/salary-structures/{structureId}/deactivate` | `payroll.structure.manage` | Deactivate a structure without deleting history |
+
+Create request: `branchId`, optional `employeeId`, `name`, `monthlyBasic`, three-letter `currency`, `effectiveFrom`, optional `effectiveTo`, and `components` (the same component input shape accepted by payroll calculation).
+
+Payroll calculation selects the effective employee-specific structure first, then the branch default. The chosen structure ID, version and name are copied into the payroll calculation snapshot. When no effective structure exists, the existing explicit monthly-basic and component inputs remain the fallback.
+
 ## Payroll extensions required
 
 Recommended endpoints:
