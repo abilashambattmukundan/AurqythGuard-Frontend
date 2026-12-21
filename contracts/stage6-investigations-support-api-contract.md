@@ -4,27 +4,32 @@ All endpoints are tenant-scoped by the authenticated principal. The server deriv
 
 ## Employee support
 
-- `GET /api/v1/support/tickets` — permission-scoped support queue. The current API does not expose the older `/me` queue route.
+- `GET /api/v1/support/tickets/me` — requester-owned tickets for the authenticated user.
+- `GET /api/v1/support/tickets` — permission-scoped support queue with optional status, priority and branch filters.
 - `POST /api/v1/support/tickets` — create a ticket with `{ branchId?, subject, description, category, priority? }`; requester and tenant are derived from the authenticated actor.
-- `GET /api/v1/support/tickets/{ticketId}` — read only within tenant and branch scope; response includes the ticket and messages.
-- `POST /api/v1/support/tickets/{ticketId}/messages` — add `{ body, isInternal? }`; internal messages are hidden from requester-facing views.
-- `PATCH /api/v1/support/tickets/{ticketId}/assignment` — assign `{ userId }`; validate assignee belongs to the same tenant and accessible branch.
+- `GET /api/v1/support/tickets/{ticketId}` — requester-owned or support-read access within tenant and branch scope; internal messages are hidden from requesters.
+- `POST /api/v1/support/tickets/{ticketId}/messages` — add `{ body, isInternal? }`; only support managers may create internal messages.
+- `PATCH /api/v1/support/tickets/{ticketId}/assignment` — assign `{ userId }`; assignee must belong to the same tenant and accessible branch.
 - `PATCH /api/v1/support/tickets/{ticketId}/state` — transition using `{ action }`; supported actions are start, resolve, close and reopen, subject to the server-side transition matrix.
 
 ## Ticket-linked investigations
 
 - `POST /api/v1/support/tickets/{ticketId}/investigations` — create an investigation with `{ title, summary }` linked to an existing support ticket.
-- `GET /api/v1/support/investigations` — branch-scoped paginated investigation queue.
+- `GET /api/v1/support/investigations?page=1&pageSize=50&status=...` — branch-scoped paginated investigation queue; page size is capped at 100.
 - `GET /api/v1/support/investigations/{investigationId}` — returns `{ investigation, entries }`.
-- `POST /api/v1/support/investigations/{investigationId}/entries` — add `{ entryType: "Note" | "Finding" | "Evidence", body, evidenceReference? }`.
+- `POST /api/v1/support/investigations/{investigationId}/entries` — add `{ entryType: "Note" | "Finding", body }`. Evidence entries cannot be created by submitting a caller-controlled storage reference.
+- `POST /api/v1/support/investigations/{investigationId}/evidence` — multipart form upload with `file` and optional `description`. Supports PDF, PNG and JPEG up to 25 MB. The backend checks the file signature, stores the object through the application storage abstraction, creates the evidence entry, and audits the upload. The tenant and branch are derived from the investigation record.
+- `GET /api/v1/support/investigations/{investigationId}/evidence/{entryId}` — download only an evidence entry attached to that investigation, after tenant, branch and permission checks. Responses use private no-store caching and `X-Content-Type-Options: nosniff`.
 - `PATCH /api/v1/support/investigations/{investigationId}/state` — supported actions: start, close and reopen.
 
-Evidence entries must reference an application-managed `storage://` object. The backend does not currently expose a multipart evidence-upload endpoint. The existing fraud-case UI concepts for employee explanation requests, customer confirmation requests, risk scoring, disciplinary decisions and appeal reviews are not backed by this API and must not be shown as operational until separate domain workflows are implemented.
+## Not implemented by this contract
+
+Employee explanation requests, customer confirmation requests, risk scoring, disciplinary decisions and appeal reviews are not backed by these APIs. They must not be shown as operational until separate domain workflows, authorization rules, audit trails, persistence and integration tests are implemented. This contract does not claim these workflows are complete.
 
 ## Security and operational requirements
 
 - Apply tenant and branch isolation on every read and write; do not trust IDs from the browser.
-- Audit ticket creation, messages, assignment, status changes, investigation creation, entries and state changes.
-- Use optimistic concurrency/version checks for concurrent privileged workflow updates.
-- Apply rate limits, request-size limits and safe text rendering.
-- Return structured validation and authorization errors. The UI must never display success until the server confirms the mutation.
+- Audit ticket creation, messages, assignment, status changes, investigation creation, entries, evidence upload/download and state changes.
+- Evidence references are created only by the server-side upload workflow; clients cannot point an entry at an arbitrary storage key.
+- Enforce file-size and content-signature validation. Store only opaque application-managed keys in the database; never return raw storage keys to the client.
+- Use safe text rendering and return structured validation and authorization errors. The UI must never display success until the server confirms the mutation.
