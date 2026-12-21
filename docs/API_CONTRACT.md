@@ -137,6 +137,19 @@ The public application flow does not create a tenant or local-password account. 
 - Alerts are generated for sufficiently distant GPS breaches in online attendance and offline sync. The server stores no raw GPS coordinates in alert records and deduplicates repeated events by employee/branch cooldown window.
 - These alerts are operational review signals only; they do not automatically discipline employees or change attendance decisions.
 
+
+## Investigation lifecycle extensions
+
+- `GET/POST /support/investigations/{investigationId}/risk-signals` — read or create factual, human-reviewed risk signals. Signals are not automated fraud scores.
+- `PATCH /support/investigations/{investigationId}/risk-signals/{signalId}/review` — acknowledge, dismiss or resolve with a required review note.
+- `POST/GET /support/investigations/{investigationId}/explanation-requests` — create and review employee explanation requests.
+- `GET /support/investigation-explanations/me` and `POST /support/investigation-explanations/{requestId}/response` — employee-owned request list and response.
+- `POST/GET /support/investigations/{investigationId}/customer-confirmations` — create and review customer confirmations.
+- `GET /customer/investigation-confirmations` and `POST /customer/investigation-confirmations/{requestId}/response` — customer-owned confirmation and response.
+- `POST/GET /support/investigations/{investigationId}/appeals` — employee appeals referencing a finding in the same case; manager queue is branch-scoped.
+- `GET /support/investigation-appeals/me` and `POST /support/investigation-appeals/{appealId}/review` — employee appeal history and authorized accept/reject decision with a reason.
+- Requests are actor-owned, tenant-scoped and deadline-bound. No disciplinary decision is automatically produced.
+
 ### Reports
 - Available reports: `GET /reports/overview`, `/reports/attendance`, `/reports/crm` and `/reports/visits`.
 - CSV exports are available for attendance, employees, CRM leads, visits and expenses.
