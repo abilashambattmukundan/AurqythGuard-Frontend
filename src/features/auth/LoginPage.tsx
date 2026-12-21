@@ -5,9 +5,11 @@ import { api, clearAccessToken, setAccessToken } from "../../lib/api";
 import { signInWithEntra } from "../../lib/entra";
 import { getCurrentSession, type ValidatedSession } from "../../lib/session";
 import CustomerAccessForm from "./CustomerAccessForm";
+import CompanyOnboardingPage from "./CompanyOnboardingPage";
 
 export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSession)=>void}) {
   const [customerMode,setCustomerMode]=useState(false);
+  const [onboardingMode,setOnboardingMode]=useState(false);
   const [tenantCode,setTenantCode]=useState("");
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
@@ -39,7 +41,7 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
       const entraAccessToken=await signInWithEntra();
       const response=await api.post("/identity/entra",{}, {headers:{Authorization:`Bearer ${entraAccessToken}`}});
       const token=response.data?.accessToken;
-      if(typeof token!=="string"||!token)throw new Error("The API did not return an application access token.");
+      if(typeof token!=="string"||!token)throw new Error("The API did not return an access token.");
       setAccessToken(token);
       const session=await getCurrentSession();
       onSuccess(session);
@@ -48,6 +50,7 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
       setError("Administrator sign-in could not be completed. Verify your Microsoft account and administrator directory access.");
     }finally{setEntraLoading(false);}
   };
+  if(onboardingMode)return <CompanyOnboardingPage onBack={()=>setOnboardingMode(false)}/>;
   return <main className="auth-screen">
     <div className="auth-orbit auth-orbit-a"/><div className="auth-orbit auth-orbit-b"/>
     <div className="auth-brand"><div className="brand-mark"><ShieldCheck size={21}/></div><div><strong>AURQYTH<span>GUARD</span></strong><small>FIELD INTELLIGENCE</small></div></div>
@@ -70,7 +73,10 @@ export default function LoginPage({onSuccess}:{onSuccess:(session:ValidatedSessi
         </form>
         <div className="auth-secure"><ShieldCheck size={14}/> Protected sign-in · Your organisation controls access</div>
       </section>}
-      <button type="button" className="text-link auth-mode-toggle" onClick={() => { setCustomerMode(value => !value); setError(""); }}>{customerMode ? "Employee or administrator sign in" : "Customer? Access your business portal"}</button>
+      <div className="auth-mode-toggle">
+        <button type="button" className="text-link" onClick={() => { setCustomerMode(value => !value); setError(""); }}>{customerMode ? "Employee or administrator sign in" : "Customer? Access your business portal"}</button>
+        {!customerMode && <button type="button" className="text-link" onClick={() => { setError(""); setOnboardingMode(true); }}>Register your company</button>}
+      </div>
     </div>
     <footer className="auth-footer"><span>© 2026 AurqythGuard</span><span>Secure field operations platform</span></footer>
   </main>;
