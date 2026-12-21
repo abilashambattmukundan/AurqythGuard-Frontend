@@ -37,6 +37,9 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
   const [employeeId, setEmployeeId] = useState("");
   const [documentFile, setDocumentFile] = useState<File | null>(null);
   const [documentError, setDocumentError] = useState("");
+  const [templateDraft, setTemplateDraft] = useState({ code: "", title: "", version: "1", content: "", retentionDays: "365", requiresSignature: false });
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [documentDueAt, setDocumentDueAt] = useState("");
   const [draft, setDraft] = useState({
     employeeId: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1),
     monthlyBasic: "", paidDays: "26", payableDays: "26", currency: "INR", reference: "",
@@ -58,6 +61,17 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     queryKey: ["employee-document-lifecycle", employeeId],
     queryFn: async () => rowsOf((await api.get(`/employees/${encodeURIComponent(employeeId)}/documents`)).data),
     enabled: tab === "documents" && Boolean(employeeId),
+  });
+  const templatesQuery = useQuery({
+    queryKey: ["document-templates"],
+    queryFn: async () => rowsOf((await api.get("/document-templates")).data),
+    enabled: tab === "documents",
+  });
+  const assignmentsQuery = useQuery({
+    queryKey: ["document-assignments", employeeId],
+    queryFn: async () => rowsOf((await api.get("/document-assignments", { params: { page: 1, pageSize: 100 } })).data)
+      .filter((row) => !employeeId || String(row.employeeId) === employeeId),
+    enabled: tab === "documents",
   });
   const payrollQuery = useQuery({
     queryKey: ["documents-payroll-records", periodFilter],
@@ -102,6 +116,42 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
   const downloadMutation = useMutation({
     mutationFn: async (id: string) => ({ id, response: await api.get(`/documents/${encodeURIComponent(id)}`, { responseType: "blob" }) }),
     onSuccess: ({ id, response }) => downloadBlob(response.data as Blob, `employee-document-${id}`),
+  });
+  const createTemplateMutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        code: templateDraft.code.trim().toUpperCase(), title: templateDraft.title.trim(),
+        version: Number(templateDraft.version), content: templateDraft.content,
+        retentionDays: Number(templateDraft.retentionDays), requiresSignature: templateDraft.requiresSignature,
+      };
+      if (!payload.code || !payload.title || !payload.content.trim() || !Number.isInteger(payload.version) || payload.version < 1 ||
+          !Number.isInteger(payload.retentionDays) || payload.retentionDays < 1 || payload.retentionDays > 36500) {
+        throw new Error("Enter a code, title, content, positive version and retention period (up to 36,500 days).");
+      }
+      return api.post("/document-templates", payload);
+    },
+    onSuccess: async () => {
+      setTemplateDraft({ code: "", title: "", version: "1", content: "", retentionDays: "365", requiresSignature: false });
+      await client.invalidateQueries({ queryKey: ["document-templates"] });
+    },
+  });
+  const assignDocumentMutation = useMutation({
+    mutationFn: async () => {
+      if (!employeeId || !selectedTemplateId) throw new Error("Select an employee and document template.");
+      return api.post(`/employees/${encodeURIComponent(employeeId)}/document-assignments`, {
+        templateId: selectedTemplateId, dueAt: documentDueAt ? new Date(documentDueAt).toISOString() : null,
+      });
+    },
+    onSuccess: async () => {
+      setSelectedTemplateId(""); setDocumentDueAt("");
+      await client.invalidateQueries({ queryKey: ["document-assignments"] });
+    },
+  });
+  const retentionMutation = useMutation({
+    mutationFn: async () => api.post("/documents/retention/execute", {}),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["document-assignments"] });
+    },
   });
   const createPayrollMutation = useMutation({
     mutationFn: async () => {
@@ -194,7 +244,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     </div>
 
     {tab === "documents" && <div className="hr-panel">
-      <div className="hr-panel-heading"><div><h2>Employee document register</h2><p>Upload and retrieve employee files. Lifecycle metadata is displayed only when returned by the server.</p></div></div>
+      <div className="hr-panel-heading"><div><h2>Employee document register</h2><p>Upload files and manage versioned policy assignments, employee acknowledgements and retention schedules.</p></div></div>
       <label>Employee
         <select value={employeeId} onChange={(event) => setEmployeeId(event.target.value)}>
           <option value="">Select an employee</option>
@@ -210,6 +260,35 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       </div>
       {documentError && <p className="module-form-error">{documentError}</p>}
       {uploadMutation.isSuccess && <p className="hr-policy-note">Document uploaded successfully. Review and retention metadata will appear when supplied by the backend.</p>}
+      <h3 className="hr-list-title">Document templates</h3>
+      <form className="hr-form-grid" onSubmit={(event) => { event.preventDefault(); createTemplateMutation.mutate(); }}>
+        <label>Template code<input required maxLength={64} value={templateDraft.code} onChange={(event) => setTemplateDraft((v) => ({ ...v, code: event.target.value.toUpperCase() }))}/></label>
+        <label>Title<input required maxLength={200} value={templateDraft.title} onChange={(event) => setTemplateDraft((v) => ({ ...v, title: event.target.value }))}/></label>
+        <label>Version<input type="number" min="1" required value={templateDraft.version} onChange={(event) => setTemplateDraft((v) => ({ ...v, version: event.target.value }))}/></label>
+        <label>Retention days<input type="number" min="1" max="36500" required value={templateDraft.retentionDays} onChange={(event) => setTemplateDraft((v) => ({ ...v, retentionDays: event.target.value }))}/></label>
+        <label className="hr-wide">Document content<textarea required maxLength={100000} rows={4} value={templateDraft.content} onChange={(event) => setTemplateDraft((v) => ({ ...v, content: event.target.value }))}/></label>
+        <label><input type="checkbox" checked={templateDraft.requiresSignature} onChange={(event) => setTemplateDraft((v) => ({ ...v, requiresSignature: event.target.checked }))}/> Requires employee acknowledgement</label>
+        <div className="hr-form-actions"><button className="module-create" disabled={createTemplateMutation.isPending}>{createTemplateMutation.isPending ? "Creating…" : "Create versioned template"}</button></div>
+      </form>
+      {createTemplateMutation.isError && <p className="module-form-error">{createTemplateMutation.error instanceof Error ? createTemplateMutation.error.message : "Template could not be created. Versions are immutable; use a new version number."}</p>}
+      {templatesQuery.isError && <p className="module-form-error">Document templates could not be loaded. Verify documents.read permission.</p>}
+      <div className="hr-request-list">{(templatesQuery.data ?? []).map((row, index) => <article className="hr-request-row" key={String(row.id ?? index)}>
+        <div className="hr-request-main"><strong>{value(row, "title")} · v{value(row, "version", "versionNumber")}</strong><span>{value(row, "code")} · Retention {value(row, "retentionDays")} days</span><small>{row.requiresSignature ? "Employee acknowledgement required" : "Informational document"} · {row.isActive ? "Active" : "Inactive"}</small></div>
+      </article>)}</div>
+      <h3 className="hr-list-title">Assign a document</h3>
+      <div className="hr-form-grid">
+        <label>Template<select value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)}><option value="">Select a template</option>{(templatesQuery.data ?? []).filter((row) => row.isActive !== false).map((row, index) => <option key={String(row.id ?? index)} value={String(row.id)}>{value(row, "code")} · {value(row, "title")} · v{value(row, "version", "versionNumber")}</option>)}</select></label>
+        <label>Due date (optional)<input type="datetime-local" value={documentDueAt} onChange={(event) => setDocumentDueAt(event.target.value)}/></label>
+        <div className="hr-form-actions"><button type="button" className="module-create" disabled={!employeeId || !selectedTemplateId || assignDocumentMutation.isPending} onClick={() => assignDocumentMutation.mutate()}>{assignDocumentMutation.isPending ? "Assigning…" : "Assign to selected employee"}</button></div>
+      </div>
+      {assignDocumentMutation.isError && <p className="module-form-error">Document assignment failed. Confirm the selected employee, active template and due date.</p>}
+      <div className="hr-panel-heading" style={{ marginTop: 20 }}><div><h3 className="hr-list-title">Acknowledgement & retention register</h3><p>Assignments retain the exact template version and content snapshot used at assignment time.</p></div><button type="button" className="module-create" disabled={retentionMutation.isPending} onClick={() => retentionMutation.mutate()}>{retentionMutation.isPending ? "Processing…" : "Archive retention-expired"}</button></div>
+      {retentionMutation.isError && <p className="module-form-error">Retention processing failed. Verify documents.manage permission.</p>}
+      {assignmentsQuery.isLoading ? <div className="platform-loading">Loading document assignments…</div>
+        : assignmentsQuery.isError ? <div className="hr-empty">Document assignments are unavailable.</div>
+        : <div className="hr-request-list">{(assignmentsQuery.data ?? []).map((row, index) => <article className="hr-request-row" key={String(row.id ?? index)}>
+          <div className="hr-request-main"><strong>{value(row, "title")} · {value(row, "templateCode")} v{value(row, "version", "templateVersion")}</strong><span>Employee: {value(row, "employeeId")} · {value(row, "state")}</span><small>Assigned {value(row, "assignedAt")} · Due {value(row, "dueAt")} · Retention until {value(row, "retentionUntil")}</small><small>{row.acknowledgedAt ? `Acknowledged ${String(row.acknowledgedAt)} by ${value(row, "signatoryName")}` : "Awaiting employee acknowledgement"}</small></div>
+        </article>)}</div>}
       <h3 className="hr-list-title">Document lifecycle</h3>
       {!employeeId ? <div className="hr-empty">Select an employee to view their document register.</div>
         : documentsQuery.isLoading ? <div className="platform-loading">Loading employee documents…</div>
@@ -229,7 +308,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
           </article>;
         })}</div>}
       {downloadMutation.isError && <p className="module-form-error">Document download failed. Check document access permissions.</p>}
-      <div className="hr-policy-note">Current API support: employee document upload, list and download. Review/approval, expiry enforcement, employee acknowledgement, e-signature and retention/deletion actions require the Stage 9 backend contract before they can be enabled.</div>
+      <div className="hr-policy-note">Uploaded files and policy assignments are separate workflows. Template acknowledgement records employee intent and a tamper-evident hash; it is not a qualified electronic signature. Retention processing archives only records whose configured retention date has expired.</div>
     </div>}
 
     {tab === "payroll" && <div className="hr-panel">
