@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, MapPin, RefreshCw, ShieldCheck, Users, Flame } from "lucide-react";
 import { CircleMarker, MapContainer, Popup, TileLayer, ZoomControl } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import GeofenceAlertsPanel from "./GeofenceAlertsPanel";
 import { api } from "../../lib/api";
 interface LiveEmployee {employeeId:string;employeeName:string;branchName?:string;latitude:number;longitude:number;status:string;lastUpdatedAt:string;accuracyMeters?:number;}
 interface HeatPoint {latitude:number;longitude:number;checkInCount:number;breachCount:number;intensity?:number;}
@@ -27,6 +28,7 @@ export default function LiveOperationsPage(){
  {!peopleQuery.isLoading&&!peopleQuery.isError&&valid.length===0&&<div className="map-empty"><MapPin size={17}/> No recent GPS attendance events are available for your permitted scope.</div>}
  </div><aside className="live-employee-list"><div className="live-list-head"><strong>Latest employee events</strong><span>{valid.length} employees</span></div>{peopleQuery.isLoading?<div className="platform-loading">Loading team…</div>:valid.length===0?<div className="platform-loading">No visible GPS events.</div>:valid.map(person=><div className="live-person" key={person.employeeId}><div className="live-person-avatar">{person.employeeName.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</div><div><strong>{person.employeeName}</strong><span>{person.branchName??"Branch not supplied"}</span><small>{new Date(person.lastUpdatedAt).toLocaleTimeString()}</small></div><i className={/accepted|active/i.test(person.status)?"live-green":"live-amber"}/></div>)}</aside></div>
  <div className="live-map-privacy"><ShieldCheck size={14}/> The live view uses the latest GPS attendance events from the previous 12 hours. Heatmap coordinates are rounded and aggregated; it does not stream continuous background location.</div>
+ <GeofenceAlertsPanel/>
  <div className="territory-3d-card"><div className="territory-3d-heading"><div><div className="module-kicker"><Flame size={13}/> TERRITORY DENSITY MODEL</div><strong>Aggregated check-in & rejected-event hotspots</strong><p>Heatmap points are grouped by rounded coordinates and cover the last hour.</p></div><span>{validHeat.length} activity areas</span></div><div className="territory-3d-legend"><span><i className="heat-low"/> Check-in density</span><span><i className="heat-high"/> High activity</span><span><i className="heat-breach"/> Rejected events</span></div></div>
  {heatQuery.isError&&<div className="customer-action-error">Aggregated location heatmap could not be loaded.</div>}
  </section>;
