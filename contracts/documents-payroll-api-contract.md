@@ -69,3 +69,29 @@ Payroll records should contain itemized earnings and deductions, employer contri
 - Apply retention schedules, legal holds, access logging, export controls and privacy/deletion workflows.
 - Never expose payroll data across employees, branches or tenants.
 - All monetary calculations use decimal precision and currency-specific rounding on the server.
+
+
+## Implemented document template and acknowledgement workflow
+
+The following backend routes are implemented in `DocumentManagementEndpoints` and are now consumed by the HR and employee workspaces:
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/document-templates` | List tenant templates and versions |
+| POST | `/document-templates` | Create an immutable template version |
+| POST | `/employees/{employeeId}/document-assignments` | Assign an active template to an employee |
+| GET | `/document-assignments?page=&pageSize=&state=` | List branch-scoped assignments |
+| GET | `/document-assignments/me` | List the authenticated employee's own assignments |
+| POST | `/document-assignments/{assignmentId}/acknowledge` | Record one-time employee acknowledgement |
+| POST | `/document-assignments/{assignmentId}/archive` | Archive an assignment after retention expires |
+| POST | `/documents/retention/execute` | Process up to 500 retention-expired assignments in the caller's branch scope |
+
+Template creation request: `code`, `title`, `version`, `content`, `retentionDays`, `requiresSignature`.
+
+Assignment request: `templateId`, optional `dueAt` (ISO-8601 timestamp). Assignment records preserve the exact template code, version and content snapshot.
+
+Acknowledgement request: `signatoryName`, `acknowledgementText`. The backend binds the authenticated employee and user, stores the timestamp and SHA-256 evidence hash, and permits acknowledgement only once while the assignment is in the Assigned state.
+
+**Signature limitation:** this is an auditable acknowledgement record, not a qualified electronic signature, identity-proofed signing flow or external e-signature provider integration. The UI does not represent it as one.
+
+**Retention:** archive is blocked until `retentionUntil`; the HR retention action invokes the server-side batch processor. Tenant and branch access are enforced by the API. Employee self-service reads and acknowledges only the authenticated employee's assignments.
