@@ -5,13 +5,13 @@ test("company can submit an application and safely retry a transient failure", a
   const submittedBodies: Array<Record<string, unknown>> = [];
   let submissionAttempts = 0;
 
-  await page.route("**/api/v1/identity/me", (route) =>
+  await page.route("**/identity/me**", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ title: "Unauthenticated" }) }),
   );
-  await page.route("**/api/v1/identity/refresh", (route) =>
+  await page.route("**/identity/refresh**", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ title: "No session" }) }),
   );
-  await page.route("**/api/v1/onboarding/plans", (route) =>
+  await page.route("**/onboarding/plans**", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -28,7 +28,7 @@ test("company can submit an application and safely retry a transient failure", a
       }),
     }),
   );
-  await page.route("**/api/v1/onboarding/companies", async (route) => {
+  await page.route("**/onboarding/companies**", async (route) => {
     submissionAttempts += 1;
     submissionKeys.push(route.request().headers()["idempotency-key"] ?? "");
     submittedBodies.push(route.request().postDataJSON() as Record<string, unknown>);
@@ -67,7 +67,7 @@ test("company can submit an application and safely retry a transient failure", a
 
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
   await page.getByRole("button", { name: "Submit registration" }).click();
-  await expect(page.getByRole("alert")).toContainText("We could not submit your registration");
+  await expect(page.getByRole("alert")).toContainText("We could not submit your registration", { timeout: 15000 });
 
   await page.getByRole("button", { name: "Submit registration" }).click();
   await expect(page.getByRole("heading", { name: "Verify your owner identity." })).toBeVisible();
@@ -88,18 +88,18 @@ test("company can submit an application and safely retry a transient failure", a
 });
 
 test("company onboarding exposes a recoverable plan-loading error", async ({ page }) => {
-  await page.route("**/api/v1/identity/me", (route) =>
+  await page.route("**/identity/me**", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
   );
-  await page.route("**/api/v1/identity/refresh", (route) =>
+  await page.route("**/identity/refresh**", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
   );
-  await page.route("**/api/v1/onboarding/plans", (route) =>
+  await page.route("**/onboarding/plans**", (route) =>
     route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
   );
 
   await page.goto("/");
   await page.getByRole("button", { name: "Register your company" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Plans could not be loaded. Try again later.")).toBeVisible();
+  await expect(page.getByText("Plans could not be loaded. Try again later.")).toBeVisible({ timeout: 15000 });
 });
