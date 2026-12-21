@@ -152,8 +152,8 @@ The public application flow does not create a tenant or local-password account. 
 
 ### Reports
 - Available reports: `GET /reports/overview`, `/reports/attendance`, `/reports/crm` and `/reports/visits`.
-- CSV exports are available for attendance, employees, CRM leads, visits and expenses.
-- The broader `/reports/analytics` and XLSX export contract is not implemented.
+- CSV and XLSX exports are available for attendance, employees, CRM leads, visits and expenses at `/exports/{dataset}.csv` and `/exports/{dataset}.xlsx`, with the same tenant/branch permission checks, 50,000-row cap and server-side audit event.
+- Performance and territory reports are available through `/reports/performance` and `/reports/territories`; a separate `/reports/analytics` aggregation endpoint is not part of the current contract.
 
 ## Current backend gaps
 
@@ -164,7 +164,7 @@ The following capabilities still need backend implementation or configured-envir
 - Identity session history and a full user-visible session/device revocation history beyond existing refresh-token rotation and device registration controls.
 - Configurable geofence alert thresholds and alert lifecycle APIs. Geofence creation and GPS attendance checks are implemented.
 - Platform security-event telemetry, announcements and compliance evidence management.
-- Advanced analytics and XLSX exports beyond existing overview/attendance/CRM/visit reports and CSV exports.
+- Additional advanced analytics beyond the implemented overview, attendance, CRM, visit, performance and territory reports.
 - External push/email/SMS provider delivery in a configured environment. Notification preferences, inbox acknowledgements and delivery suppression are implemented, but real provider credentials/adapters remain operator configuration and acceptance gates.
 - Real Microsoft Entra owner-verification and allowlisted platform-admin acceptance testing in the target environment. CI uses controlled test identity fixtures and does not prove production tenant configuration.
 
