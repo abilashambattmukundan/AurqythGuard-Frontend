@@ -211,8 +211,8 @@ export default function CompanyOnboardingPage({ onBack }: { onBack: () => void }
             <div className="onboarding-actions">
               {step > 0 && <button type="button" className="module-cancel" onClick={() => setStep((value) => value - 1)}>Back</button>}
               {step < 3
-                ? <button type="button" className="auth-submit" onClick={next}>Continue <ArrowRight size={15} /></button>
-                : <button type="submit" className="auth-submit" disabled={loading}>{loading ? "Submitting…" : "Submit registration"} <ArrowRight size={15} /></button>}
+                ? <button key="continue" type="button" className="auth-submit" onClick={(event) => { event.preventDefault(); next(); }}>Continue <ArrowRight size={15} /></button>
+                : <button key="submit" type="submit" className="auth-submit" disabled={loading}>{loading ? "Submitting…" : "Submit registration"} <ArrowRight size={15} /></button>}
             </div>
           </form>
         </div>
