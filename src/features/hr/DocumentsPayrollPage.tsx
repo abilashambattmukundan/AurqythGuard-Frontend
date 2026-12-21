@@ -42,6 +42,10 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     monthlyBasic: "", paidDays: "26", payableDays: "26", currency: "INR", reference: "",
   });
   const [periodFilter, setPeriodFilter] = useState(String(new Date().getFullYear()));
+  const [structureDraft, setStructureDraft] = useState({
+    employeeId: "", name: "Standard salary structure", monthlyBasic: "",
+    currency: "INR", effectiveFrom: new Date().toISOString().slice(0, 10),
+  });
   const client = useQueryClient();
 
   const employeesQuery = useQuery({
@@ -58,6 +62,13 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     queryKey: ["documents-payroll-records", periodFilter],
     queryFn: async () => rowsOf((await api.get("/payroll", { params: { year: periodFilter ? Number(periodFilter) : undefined, page: 1, pageSize: 100 } })).data),
     enabled: tab === "payroll",
+  });
+  const salaryStructuresQuery = useQuery({
+    queryKey: ["payroll-salary-structures", structureDraft.employeeId],
+    queryFn: async () => rowsOf((await api.get("/payroll/salary-structures", {
+      params: { employeeId: structureDraft.employeeId },
+    })).data),
+    enabled: tab === "payroll" && Boolean(structureDraft.employeeId),
   });
 
   const uploadMutation = useMutation({
@@ -100,6 +111,29 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
   const publishMutation = useMutation({
     mutationFn: async (id: string) => api.post(`/payroll/${encodeURIComponent(id)}/publish`, {}),
     onSuccess: () => client.invalidateQueries({ queryKey: ["documents-payroll-records"] }),
+  });
+  const createSalaryStructureMutation = useMutation({
+    mutationFn: async () => {
+      const employee = (employeesQuery.data ?? []).find((row) => String(row.id ?? "") === structureDraft.employeeId);
+      const branchId = String(employee?.branchId ?? "");
+      if (!branchId) throw new Error("The selected employee does not expose a branch. Refresh the employee directory.");
+      const monthlyBasic = Number(structureDraft.monthlyBasic);
+      if (!structureDraft.name.trim() || !Number.isFinite(monthlyBasic) || monthlyBasic < 0) {
+        throw new Error("Enter a valid structure name and non-negative monthly basic pay.");
+      }
+      return api.post("/payroll/salary-structures", {
+        branchId, employeeId: structureDraft.employeeId, name: structureDraft.name.trim(),
+        monthlyBasic, currency: structureDraft.currency.trim().toUpperCase(),
+        effectiveFrom: structureDraft.effectiveFrom, effectiveTo: null, components: [],
+      });
+    },
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["payroll-salary-structures", structureDraft.employeeId] });
+    },
+  });
+  const deactivateSalaryStructureMutation = useMutation({
+    mutationFn: async (id: string) => api.post(`/payroll/salary-structures/${encodeURIComponent(id)}/deactivate`, {}),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["payroll-salary-structures", structureDraft.employeeId] }),
   });
 
   const calculation = createPayrollMutation.data?.data as Record<string, unknown> | undefined;
@@ -160,6 +194,38 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
 
     {tab === "payroll" && <div className="hr-panel">
       <div className="hr-panel-heading"><div><h2>Payroll periods & records</h2><p>Calculate payroll drafts on the server, review the immutable calculation snapshot, then publish approved records.</p></div></div>
+      <section className="hr-policy-note" aria-label="Salary structure management">
+        <strong>Salary structure management</strong>
+        <p>Save an employee-specific salary structure. The server applies the effective structure automatically during payroll calculation and records its version in the calculation snapshot.</p>
+        <div className="hr-form-grid">
+          <label>Employee
+            <select value={structureDraft.employeeId} onChange={(event) => setStructureDraft((current) => ({ ...current, employeeId: event.target.value }))}>
+              <option value="">Select an employee</option>
+              {(employeesQuery.data ?? []).map((employee, index) => <option key={String(employee.id ?? index)} value={String(employee.id ?? "")}>{value(employee, "fullName", "displayName", "employeeCode")}</option>)}
+            </select>
+          </label>
+          <label>Structure name<input value={structureDraft.name} maxLength={120} onChange={(event) => setStructureDraft((current) => ({ ...current, name: event.target.value }))}/></label>
+          <label>Monthly basic pay<input type="number" min="0" step="0.01" value={structureDraft.monthlyBasic} onChange={(event) => setStructureDraft((current) => ({ ...current, monthlyBasic: event.target.value }))}/></label>
+          <label>Currency<input maxLength={3} value={structureDraft.currency} onChange={(event) => setStructureDraft((current) => ({ ...current, currency: event.target.value.toUpperCase() }))}/></label>
+          <label>Effective from<input type="date" value={structureDraft.effectiveFrom} onChange={(event) => setStructureDraft((current) => ({ ...current, effectiveFrom: event.target.value }))}/></label>
+          <div className="hr-form-actions"><button type="button" className="module-create" disabled={!structureDraft.employeeId || createSalaryStructureMutation.isPending} onClick={() => createSalaryStructureMutation.mutate()}>{createSalaryStructureMutation.isPending ? "Saving…" : "Save salary structure"}</button></div>
+        </div>
+        {createSalaryStructureMutation.isError && <p className="module-form-error">{createSalaryStructureMutation.error instanceof Error ? createSalaryStructureMutation.error.message : "Salary structure could not be saved."}</p>}
+        {salaryStructuresQuery.isError && <p className="module-form-error">Salary structures unavailable. Verify payroll.structure.manage permission.</p>}
+        {salaryStructuresQuery.data && salaryStructuresQuery.data.length > 0 && <div className="hr-request-list">
+          {salaryStructuresQuery.data.map((row, index) => {
+            const id = String(row.id ?? index);
+            const active = row.isActive === true;
+            return <article className="hr-request-row" key={id}>
+              <div className="hr-request-main"><strong>{value(row, "name")}</strong>
+                <span>{value(row, "monthlyBasic")} {value(row, "currency")} · Effective {value(row, "effectiveFrom")}</span>
+                <small>Version {value(row, "version")} · {active ? "Active" : "Inactive"}</small>
+              </div>
+              {active && <button type="button" className="module-create" disabled={deactivateSalaryStructureMutation.isPending} onClick={() => deactivateSalaryStructureMutation.mutate(id)}>Deactivate</button>}
+            </article>;
+          })}
+        </div>}
+      </section>
       <form className="hr-form-grid" onSubmit={(event) => { event.preventDefault(); createPayrollMutation.mutate(); }}>
         <label>Employee
           <select required value={draft.employeeId} onChange={(event) => setDraft((current) => ({ ...current, employeeId: event.target.value }))}>
