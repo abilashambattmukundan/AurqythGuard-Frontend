@@ -45,9 +45,11 @@ test("company can submit an application without collecting a password", async ({
   await page.getByLabel("Phone number").fill("+91 90000 00000");
   await expect(page.getByLabel("Owner full name")).toHaveValue("Alex Morgan");
   await expect(page.getByLabel("Work email")).toHaveValue("alex@example.test");
+  await expect(page.getByLabel("Phone number")).toHaveValue("+91 90000 00000");
   await page.locator(".onboarding-actions button.auth-submit").click();
-
+  console.log("ONBOARDING OWNER STEP AFTER CONTINUE:", await page.locator(".onboarding-card").innerText());
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
+
   await page.locator(".onboarding-actions button[type='submit']").click();
   await expect(page.getByRole("heading", { name: "Verify your owner identity." })).toBeVisible();
   await expect(page.getByText("app-e2e-001")).toBeVisible();
