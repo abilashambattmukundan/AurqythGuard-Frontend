@@ -1,7 +1,7 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, BarChart3, CalendarDays, Download, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, CalendarDays, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { downloadReportExport, getPerformanceAnalytics, getReportsAnalytics, getTerritoryAnalytics, type ReportExport, type ReportExportFormat } from "./reportsApi";
 import { formatMetric, validateReportFilters, type ReportFilters } from "./reportPolicy";
