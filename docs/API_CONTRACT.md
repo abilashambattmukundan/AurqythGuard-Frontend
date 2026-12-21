@@ -9,6 +9,9 @@ The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/
 | POST | `/identity/login` | Tenant-code, email, password and optional TOTP/recovery code sign-in |
 | POST | `/identity/refresh` | Rotate the HttpOnly refresh-token cookie and issue a new short-lived access token |
 | POST | `/identity/logout` | Revoke the refresh-token cookie and clear it |
+| GET | `/identity/sessions` | List the authenticated user's recent refresh-token sessions with safe device/network metadata only |
+| DELETE | `/identity/sessions/{sessionId}` | Revoke one of the authenticated user's sessions |
+| POST | `/identity/sessions/revoke-all` | Revoke all active sessions for the authenticated user |
 | GET | `/identity/me` | Return user, employee, tenant, branch, normalized role and permission claims |
 | POST | `/identity/mfa/enroll` | Begin TOTP enrollment |
 | POST | `/identity/mfa/confirm` | Confirm TOTP and receive one-time recovery codes |
@@ -22,6 +25,8 @@ The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/
 The access token is held in memory only and attached as a bearer token. The web client identifies itself with `X-Client-Type: web`; its refresh token is issued only as an HttpOnly cookie scoped to `/api/v1/identity`, never exposed to JavaScript or stored in localStorage. Native clients retain the backend's existing JSON refresh-token contract; this integration does not modify their repository. The browser sends credentials for refresh/logout. For cross-origin HTTPS deployments, configure the exact frontend origin in `Cors:AllowedOrigins`; the backend sets `SameSite=None; Secure` cookies on HTTPS. Local HTTP development uses a same-site Lax cookie.
 
 MFA is a single login request with optional `mfaCode`; the backend does not use the old two-step `/identity/mfa/verify` challenge route.
+
+Session history never returns raw refresh tokens or token hashes. Revocation prevents future refresh; already-issued access tokens remain valid until their short expiry.
 
 ## Implemented company and workforce APIs
 
