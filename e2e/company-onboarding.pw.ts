@@ -72,7 +72,9 @@ test("company can submit an application without collecting a password", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
-  await page.getByRole("button", { name: "Submit registration" }).click();
+  const submitButton = page.locator(".onboarding-actions button[type='submit']");
+  await expect(submitButton).toBeVisible();
+  await submitButton.click();
   await expect(page.getByRole("heading", { name: "Verify your owner identity." })).toBeVisible();
   await expect(page.getByText("app-e2e-001")).toBeVisible();
 
