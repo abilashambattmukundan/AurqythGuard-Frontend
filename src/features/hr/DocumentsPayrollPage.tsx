@@ -120,6 +120,10 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       await client.invalidateQueries({ queryKey: ["documents-payroll-records"] });
     },
   });
+  const payslipDownloadMutation = useMutation({
+    mutationFn: async (id: string) => ({ id, response: await api.get(`/payroll/${encodeURIComponent(id)}/payslip.pdf`, { responseType: "blob" }) }),
+    onSuccess: ({ id, response }) => downloadBlob(response.data as Blob, `payslip-${id}.pdf`),
+  });
   const publishMutation = useMutation({
     mutationFn: async (id: string) => api.post(`/payroll/${encodeURIComponent(id)}/publish`, {}),
     onSuccess: () => client.invalidateQueries({ queryKey: ["documents-payroll-records"] }),
@@ -344,9 +348,11 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
               {Array.isArray(row.deductions) && <small>Deduction components: {(row.deductions as Row[]).map((item) => value(item, "name", "label")).join(", ")}</small>}
             </div>
             {isDraft && <button type="button" className="module-create" disabled={publishMutation.isPending} onClick={() => publishMutation.mutate(id)}><CheckCircle2 size={13}/> Publish</button>}
+            {!isDraft && <button type="button" className="module-create" disabled={payslipDownloadMutation.isPending} onClick={() => payslipDownloadMutation.mutate(id)}><Download size={13}/> Download payslip</button>}
           </article>;
         })}</div>}
       {publishMutation.isError && <p className="module-form-error">Payroll could not be published. Check the record state and permission.</p>}
+      {payslipDownloadMutation.isError && <p className="module-form-error">Payslip download failed. Only published payroll records within your branch access can be downloaded.</p>}
       <div className="hr-policy-note">Payroll amounts are calculated server-side and the calculation snapshot is retained with the draft. Statutory rates and applicability remain tenant-configured inputs and must be reviewed against current legal requirements. Approval chains, period locking, payslip generation and exports remain separate release items.</div>
     </div>}
   </section>;
