@@ -34,6 +34,11 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
     onError: () => setExportError("The export could not be generated. Check export permissions and try again."),
     onSuccess: () => setExportError(""),
   });
+  const xlsxExportMutation = useMutation({
+    mutationFn: (dataset: ReportExport) => downloadReportExport(filters, dataset, "xlsx"),
+    onError: () => setExportError("The XLSX export could not be generated. Check export permissions and try again."),
+    onSuccess: () => setExportError(""),
+  });
   const update = (key: keyof ReportFilters, value: string) => setFilters((current) => ({ ...current, [key]: value }));
   const applyFilters = () => {
     const error = validateReportFilters(filters);
@@ -53,6 +58,11 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
         <button className="module-refresh" onClick={() => exportMutation.mutate("crm-leads")} disabled={exportMutation.isPending || Boolean(validation)}>CRM CSV</button>
         <button className="module-refresh" onClick={() => exportMutation.mutate("visits")} disabled={exportMutation.isPending || Boolean(validation)}>Visits CSV</button>
         <button className="module-refresh" onClick={() => exportMutation.mutate("expenses")} disabled={exportMutation.isPending || Boolean(validation)}>Expenses CSV</button>
+        <button className="module-refresh" onClick={() => xlsxExportMutation.mutate("attendance")} disabled={xlsxExportMutation.isPending || Boolean(validation)}>Attendance XLSX</button>
+        <button className="module-refresh" onClick={() => xlsxExportMutation.mutate("employees")} disabled={xlsxExportMutation.isPending || Boolean(validation)}>Employees XLSX</button>
+        <button className="module-refresh" onClick={() => xlsxExportMutation.mutate("crm-leads")} disabled={xlsxExportMutation.isPending || Boolean(validation)}>CRM XLSX</button>
+        <button className="module-refresh" onClick={() => xlsxExportMutation.mutate("visits")} disabled={xlsxExportMutation.isPending || Boolean(validation)}>Visits XLSX</button>
+        <button className="module-refresh" onClick={() => xlsxExportMutation.mutate("expenses")} disabled={xlsxExportMutation.isPending || Boolean(validation)}>Expenses XLSX</button>
       </div>
     </div>
 
