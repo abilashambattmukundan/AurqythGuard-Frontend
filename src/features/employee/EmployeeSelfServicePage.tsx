@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, Clock3, FileSignature, MapPin, ShieldCheck, Wallet, Ticket, Navigation, Download } from "lucide-react";
 import { api } from "../../lib/api";
+import InvestigationEmployeeRequests from "./InvestigationEmployeeRequests";
 import { validateSupportTicketDraft, validateSupportComment } from "../support/supportPolicy";
 type Tab="attendance"|"requests"|"payslips"|"documents"|"tickets";
 type Row=Record<string,unknown>;
@@ -123,6 +124,7 @@ const addTicketComment = useMutation({
  {selectedTicketId&&<div className="employee-self-card"><button className="module-refresh" onClick={()=>setSelectedTicketId(null)}>← Back to my tickets</button>{ticketDetail.isLoading?<p>Loading ticket…</p>:ticketDetail.isError?<div className="hr-inline-error">Ticket details could not be loaded.</div>:<><h3>{val(ticketDetail.data??{},"ticketNumber","subject","id")}</h3><p>{val(ticketDetail.data??{},"description","message")}</p><span className="attendance-status pending">{val(ticketDetail.data??{},"status","state")}</span>{rowsOf(ticketDetail.data?.messages).map((comment,index)=><article className="hr-request-row" key={String(comment.id??index)}><div className="hr-request-main"><strong>{val(comment,"authorName","createdBy")}</strong><span>{val(comment,"message","body")}</span><small>{val(comment,"createdAt")}</small></div></article>)}<form className="hr-form-grid" onSubmit={event=>{event.preventDefault();addTicketComment.mutate();}}><label className="hr-wide">Reply<textarea required value={ticketComment} onChange={event=>setTicketComment(event.target.value)}/></label><div className="hr-form-actions"><button className="module-create" disabled={addTicketComment.isPending||!ticketComment.trim()}>Send reply</button></div></form>{addTicketComment.isError&&<div className="hr-inline-error">Reply could not be sent.</div>}</>}</div>}
  <h3 className="hr-list-title">My support requests</h3>{ticketsQuery.isLoading?<div className="platform-loading">Loading tickets…</div>:ticketsQuery.isError?<div className="hr-inline-error">Your support tickets could not be loaded.</div>:<div className="hr-request-list">{(ticketsQuery.data??[]).map((ticket,index)=><button type="button" className="hr-request-row" key={String(ticket.id??index)} onClick={()=>setSelectedTicketId(String(ticket.id))}><div className="hr-request-main"><strong>{val(ticket,"ticketNumber","subject","id")}</strong><span>{val(ticket,"subject","description")}</span><small>{val(ticket,"updatedAt","createdAt")}</small></div><span className="attendance-status pending">{val(ticket,"status","state")}</span></button>)}</div>}
  <div className="hr-policy-note">Ticket visibility is limited to the authenticated employee. The server must enforce ownership, tenant scope and permitted status transitions.</div></div>}
+ <InvestigationEmployeeRequests />
  <div className="employee-self-footer"><ShieldCheck size={14}/> Your data is private to your authenticated employee account and company policy.</div>
  </section>;
 }

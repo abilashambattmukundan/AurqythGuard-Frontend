@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Download, FileSearch, MessageSquare, RefreshCw, ShieldCheck, Ticket, Upload } from "lucide-react";
 import { api } from "../../lib/api";
+import InvestigationLifecyclePanel from "./InvestigationLifecyclePanel";
 
 type Row = Record<string, unknown>;
 type InvestigationDetail = { investigation?: Row; entries?: Row[] };
@@ -206,6 +207,7 @@ export default function InvestigationCentrePage() {
                 {addEntry.isError || transition.isError ? <div className="customer-action-error">The server rejected the investigation update. Check access and the current state, then retry.</div> : null}
               </aside>
             </div>
+            <InvestigationLifecyclePanel investigationId={selected} />
           </>
         )}
       </section>

@@ -26,6 +26,19 @@ All endpoints are tenant-scoped by the authenticated principal. The server deriv
 
 Employee explanation requests, customer confirmation requests, risk scoring, disciplinary decisions and appeal reviews are not backed by these APIs. They must not be shown as operational until separate domain workflows, authorization rules, audit trails, persistence and integration tests are implemented. This contract does not claim these workflows are complete.
 
+
+## Investigation lifecycle extensions
+
+- `GET/POST /support/investigations/{investigationId}/risk-signals` — read or create factual, human-reviewed risk signals. Signals are not automated fraud scores.
+- `PATCH /support/investigations/{investigationId}/risk-signals/{signalId}/review` — acknowledge, dismiss or resolve with a required review note.
+- `POST/GET /support/investigations/{investigationId}/explanation-requests` — create and review employee explanation requests.
+- `GET /support/investigation-explanations/me` and `POST /support/investigation-explanations/{requestId}/response` — employee-owned request list and response.
+- `POST/GET /support/investigations/{investigationId}/customer-confirmations` — create and review customer confirmations.
+- `GET /customer/investigation-confirmations` and `POST /customer/investigation-confirmations/{requestId}/response` — customer-owned confirmation and response.
+- `POST/GET /support/investigations/{investigationId}/appeals` — employee appeals referencing a finding in the same case; manager queue is branch-scoped.
+- `GET /support/investigation-appeals/me` and `POST /support/investigation-appeals/{appealId}/review` — employee appeal history and authorized accept/reject decision with a reason.
+- Requests are actor-owned, tenant-scoped and deadline-bound. No disciplinary decision is automatically produced.
+
 ## Security and operational requirements
 
 - Apply tenant and branch isolation on every read and write; do not trust IDs from the browser.
