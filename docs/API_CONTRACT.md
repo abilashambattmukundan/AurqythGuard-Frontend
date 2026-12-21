@@ -127,7 +127,8 @@ The public application flow does not create a tenant or local-password account. 
 - Notification preferences: `GET/PUT /notifications/preferences`, stored against the authenticated user; tenant delivery receipts and signed provider receipt callbacks are also implemented.
 - External FCM/APNs/email/SMS provider delivery still requires operator-configured provider credentials and a trusted delivery adapter.
 - Platform tenant catalogue, subscription plans, usage, onboarding review and platform billing invoice ledger have backend routes. Platform support is read-only.
-- Platform security-event telemetry, announcements and compliance evidence remain unavailable.
+- Platform audit telemetry is available through `/platform/audit/events` and `/platform/audit/summary`; it covers platform-admin actions only and does not expose tenant-private audit details.
+- Authentication/security-event telemetry, announcements and compliance evidence management remain unavailable.
 
 ### Geofence alert policy and review
 - `PATCH /branches/{branchId}/geofence/alert-policy` configures a branch geofence alert policy (`enabled`, `minimumOutsideMeters`, `cooldownMinutes`). Policies are disabled by default.
@@ -163,7 +164,7 @@ The following capabilities still need backend implementation or configured-envir
 - Full fraud case management: risk-signal ingestion/scoring, employee explanation requests, customer confirmation, immutable evidence lifecycle, findings/disciplinary decisions and appeals. The implemented investigation API is ticket-linked support investigation and evidence management, not a complete fraud adjudication platform.
 - Identity session history and a full user-visible session/device revocation history beyond existing refresh-token rotation and device registration controls.
 - Configurable geofence alert thresholds and alert lifecycle APIs. Geofence creation and GPS attendance checks are implemented.
-- Platform security-event telemetry, announcements and compliance evidence management.
+- Authentication/security-event telemetry, announcements and compliance evidence management.
 - Advanced analytics and XLSX exports beyond existing overview/attendance/CRM/visit reports and CSV exports.
 - External push/email/SMS provider delivery in a configured environment. Notification preferences, inbox acknowledgements and delivery suppression are implemented, but real provider credentials/adapters remain operator configuration and acceptance gates.
 - Real Microsoft Entra owner-verification and allowlisted platform-admin acceptance testing in the target environment. CI uses controlled test identity fixtures and does not prove production tenant configuration.

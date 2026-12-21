@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, LifeBuoy, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { Activity, ArrowLeft, LifeBuoy, RefreshCw, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { platformApi } from "../../lib/platformApi";
 
 type Ticket = {
@@ -36,6 +36,61 @@ function statusClass(status: string): string {
   return status.toLowerCase() === "resolved" || status.toLowerCase() === "closed"
     ? "attendance-status approved"
     : "attendance-status pending";
+}
+
+
+type AuditEvent = {
+  id: string;
+  actorEntraObjectId: string;
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  correlationId?: string | null;
+  createdAt: string;
+};
+type AuditResponse = { page: number; pageSize: number; total: number; items: AuditEvent[] };
+
+function PlatformAuditPanel() {
+  const [action, setAction] = useState("");
+  const audit = useQuery({
+    queryKey: ["platform-audit-events", action],
+    queryFn: async () => (await platformApi.get<AuditResponse>("/platform/audit/events", {
+      params: { page: 1, pageSize: 30, ...(action.trim() ? { action: action.trim() } : {}) },
+    })).data,
+    retry: false,
+    staleTime: 15_000,
+  });
+
+  return (
+    <section className="investigation-panel platform-audit-panel">
+      <div className="module-heading">
+        <div>
+          <div className="module-kicker"><Activity size={13}/> PLATFORM GOVERNANCE</div>
+          <h2>Platform audit telemetry</h2>
+          <p>Read-only platform administrator actions, filtered to the most recent 30 days by default.</p>
+        </div>
+        <button className="module-refresh" type="button" onClick={() => audit.refetch()} disabled={audit.isFetching}>
+          <RefreshCw size={13}/> Refresh
+        </button>
+      </div>
+      <label className="module-search"><Search size={14}/><input value={action} onChange={event => setAction(event.target.value)} placeholder="Filter action name"/></label>
+      {audit.isLoading ? <p className="platform-loading">Loading platform audit events…</p> :
+        audit.isError ? <div className="customer-action-error"><ShieldAlert size={14}/> Platform audit telemetry is unavailable. Verify platform-admin access and the dedicated database role.</div> :
+        audit.data?.items.length ? (
+          <>
+            <div className="investigation-subject"><strong>{audit.data.total} matching events</strong><span>Audit details JSON and tenant-private audit records are not exposed by this view.</span></div>
+            {audit.data.items.map(event => (
+              <article className="investigation-evidence" key={event.id}>
+                <strong>{event.action}</strong>
+                <span>{event.resourceType} · {event.resourceId}</span>
+                <small>Actor {event.actorEntraObjectId} · {dateLabel(event.createdAt)}</small>
+                {event.correlationId && <small>Correlation: {event.correlationId}</small>}
+              </article>
+            ))}
+          </>
+        ) : <p className="platform-loading">No platform audit events match this filter.</p>}
+    </section>
+  );
 }
 
 export default function PlatformSupportDeskPage() {
@@ -185,6 +240,7 @@ export default function PlatformSupportDeskPage() {
           </div>
         </>
       )}
+      <PlatformAuditPanel />
       <p className="hr-policy-note">Platform support access is enforced by the backend platform-admin policy and the dedicated read-only PostgreSQL role.</p>
     </section>
   );
