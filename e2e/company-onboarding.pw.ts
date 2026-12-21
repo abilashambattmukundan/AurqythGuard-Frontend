@@ -12,80 +12,48 @@ test("company can submit an application without collecting a password", async ({
 
   await page.route("**/api/v1/**", async (route) => {
     const { pathname } = new URL(route.request().url());
-
     if (pathname.endsWith("/identity/me") || pathname.endsWith("/identity/refresh")) {
       await route.fulfill({ status: 401, contentType: "application/json", body: "{}" });
       return;
     }
-
     if (pathname.endsWith("/onboarding/plans")) {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          items: [{
-            id: "plan-starter",
-            name: "Starter",
-            description: "For growing field teams",
-            currency: "INR",
-            monthlyPrice: 1999,
-            annualPrice: 19990,
-            trialDays: 14,
-          }],
-        }),
-      });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ id: "plan-starter", name: "Starter", description: "For growing field teams", currency: "INR", monthlyPrice: 1999, annualPrice: 19990, trialDays: 14 }] }) });
       return;
     }
-
     if (pathname.endsWith("/onboarding/companies")) {
       submissionAttempts += 1;
       submittedBody = route.request().postDataJSON() as Record<string, unknown>;
-      await route.fulfill({
-        status: 201,
-        contentType: "application/json",
-        body: JSON.stringify({ applicationId: "app-e2e-001" }),
-      });
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ applicationId: "app-e2e-001" }) });
       return;
     }
-
-    await route.fulfill({
-      status: 404,
-      contentType: "application/json",
-      body: JSON.stringify({ title: "Unexpected API request", path: pathname }),
-    });
+    await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ title: "Unexpected API request", path: pathname }) });
   });
 
   await openCompanyOnboarding(page);
   await page.getByLabel("Company legal name").fill("Example Field Services Pvt Ltd");
   await page.getByLabel("Industry").selectOption("Field services");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator(".onboarding-actions button.auth-submit").click();
 
   await expect(page.getByRole("heading", { name: "Choose a subscription" })).toBeVisible();
   await expect(page.getByRole("radio", { name: /Starter/ })).toBeVisible();
   await page.getByRole("radio", { name: /Starter/ }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator(".onboarding-actions button.auth-submit").click();
 
   await expect(page.getByRole("heading", { name: "Company owner" })).toBeVisible();
   await page.getByLabel("Owner full name").fill("Alex Morgan");
   await page.getByLabel("Work email").fill("alex@example.test");
   await page.getByLabel("Phone number").fill("+91 90000 00000");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Owner full name")).toHaveValue("Alex Morgan");
+  await expect(page.getByLabel("Work email")).toHaveValue("alex@example.test");
+  await page.locator(".onboarding-actions button.auth-submit").click();
 
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
-  const submitButton = page.locator(".onboarding-actions button[type='submit']");
-  await expect(submitButton).toBeVisible();
-  await submitButton.click();
+  await page.locator(".onboarding-actions button[type='submit']").click();
   await expect(page.getByRole("heading", { name: "Verify your owner identity." })).toBeVisible();
   await expect(page.getByText("app-e2e-001")).toBeVisible();
 
   expect(submissionAttempts).toBe(1);
-  expect(submittedBody).toMatchObject({
-    companyName: "Example Field Services Pvt Ltd",
-    industry: "Field services",
-    ownerEmail: "alex@example.test",
-    planId: "plan-starter",
-    billingCycle: "Monthly",
-  });
+  expect(submittedBody).toMatchObject({ companyName: "Example Field Services Pvt Ltd", industry: "Field services", ownerEmail: "alex@example.test", planId: "plan-starter", billingCycle: "Monthly" });
   expect(submittedBody).not.toHaveProperty("password");
 });
 
@@ -106,7 +74,7 @@ test("company onboarding exposes a recoverable plan-loading error", async ({ pag
   await openCompanyOnboarding(page);
   await page.getByLabel("Company legal name").fill("Example Field Services Pvt Ltd");
   await page.getByLabel("Industry").selectOption("Field services");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator(".onboarding-actions button.auth-submit").click();
   await expect(page.getByRole("heading", { name: "Choose a subscription" })).toBeVisible();
   await expect(page.getByText("Plans could not be loaded. Try again later.")).toBeVisible();
 });
