@@ -78,8 +78,24 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
           <CartesianGrid stroke="#ffffff" strokeOpacity={.07} vertical={false}/><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><Tooltip contentStyle={{ background: "#111b2b", border: "1px solid #2a3a50", borderRadius: 10, color: "#fff" }}/><Area type="monotone" dataKey="value" name={reportKind === "performance" ? "Tasks completed" : reportKind === "territory" ? "Routes planned" : "Attendance events"} stroke="#a78bfa" fill="url(#reportVisitsFill)"/>
         </AreaChart></ResponsiveContainer></div> : <div className="report-empty">No trend points were returned for this period.</div>}
       </article>
-
+      {analytics.data.details?.map((table) => (
+        <article className="report-panel" key={table.title}>
+          <div className="report-panel-heading"><div><h2>{table.title}</h2><p>Server-calculated, tenant- and branch-scoped results.</p></div><Users size={17}/></div>
+          {table.rows.length === 0 ? <div className="report-empty">No breakdown rows were returned for this period.</div> : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 680 }}>
+                <thead><tr>{table.columns.map((column) => <th key={column.key} style={{ padding: "10px 12px", textAlign: "left", borderBottom: "1px solid var(--border, #334155)", whiteSpace: "nowrap" }}>{column.label}</th>)}</tr></thead>
+                <tbody>{table.rows.map((row, index) => (
+                  <tr key={String(row.employeeCode ?? row.territoryName ?? index)}>
+                    {table.columns.map((column) => <td key={column.key} style={{ padding: "10px 12px", borderBottom: "1px solid var(--border, #334155)", whiteSpace: "nowrap" }}>{typeof row[column.key] === "number" ? Number(row[column.key]).toLocaleString("en-IN") : String(row[column.key] ?? "—")}</td>)}
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </article>
+      ))}
     </> : <div className="report-panel report-empty"><BarChart3 size={22}/><strong>No analytics available</strong><span>The reporting API did not return data for this period.</span></div>}
-    <p className="report-footnote"><ShieldCheck size={14}/> Reports use the backend overview, attendance, CRM and visit endpoints. CSV exports are generated server-side with tenant and branch permission checks.</p>
+    <p className="report-footnote"><ShieldCheck size={14}/> Reports use backend overview, attendance, CRM, visit, task-performance and territory endpoints. CSV exports are generated server-side with tenant and branch permission checks.</p>
   </section>;
 }
