@@ -9,14 +9,22 @@ type Row=Record<string,unknown>;
 function rowsOf(data:unknown):Row[]{if(Array.isArray(data))return data as Row[];if(data&&typeof data==="object"){const d=data as {items?:unknown;data?:unknown};if(Array.isArray(d.items))return d.items as Row[];if(Array.isArray(d.data))return d.data as Row[];}return [];}
 function val(row:Row,...keys:string[]){for(const k of keys)if(row[k]!==undefined&&row[k]!==null&&row[k]!=="")return String(row[k]);return "—";}
 export default function EmployeeSelfServicePage({initialTab="attendance",initialRequestType="leave"}:{initialTab?:Tab;initialRequestType?:string}){
- const [tab,setTab]=useState<Tab>(initialTab);const [requestType,setRequestType]=useState(initialRequestType);const [request,setRequest]=useState({fromDate:"",toDate:"",reason:"",amount:""});const [geoError,setGeoError]=useState("");const [ticketForm,setTicketForm]=useState({subject:"",category:"access",priority:"normal",description:""});const [selectedTicketId,setSelectedTicketId]=useState<string|null>(null);const [ticketComment,setTicketComment]=useState("");const client=useQueryClient();
+ const [tab,setTab]=useState<Tab>(initialTab);const [requestType,setRequestType]=useState(initialRequestType);const [request,setRequest]=useState({fromDate:"",toDate:"",reason:"",amount:""});const [geoError,setGeoError]=useState("");const [ticketForm,setTicketForm]=useState({subject:"",category:"access",priority:"normal",description:""});const [selectedTicketId,setSelectedTicketId]=useState<string|null>(null);const [ticketComment,setTicketComment]=useState("");const [signatoryName,setSignatoryName]=useState("");const [acknowledgementText,setAcknowledgementText]=useState("I acknowledge that I have read and received this document.");const client=useQueryClient();
  useEffect(()=>{setTab(initialTab);setRequestType(initialRequestType);},[initialTab,initialRequestType]);
  const attendanceQuery=useQuery({queryKey:["my-attendance"],queryFn:async()=>{const r=await api.get("/attendance/me");return rowsOf(r.data);},enabled:tab==="attendance"});
  const requestsQuery=useQuery({queryKey:["my-requests",requestType],queryFn:async()=>{const r=await api.get(requestType==="claim"?"/expenses/me":"/leave/me");return rowsOf(r.data);},enabled:tab==="requests"});
  const payslipsQuery=useQuery({queryKey:["my-payslips"],queryFn:async()=>{const r=await api.get("/payroll/me");return rowsOf(r.data);},enabled:tab==="payslips"});
  const documentsQuery=useQuery({queryKey:["my-documents"],queryFn:async()=>{const r=await api.get("/documents/me");return rowsOf(r.data);},enabled:tab==="documents"});
+ const documentAssignmentsQuery=useQuery({queryKey:["my-document-assignments"],queryFn:async()=>{const r=await api.get("/document-assignments/me");return rowsOf(r.data);},enabled:tab==="documents"});
  const ticketsQuery=useQuery({queryKey:["my-support-tickets"],queryFn:async()=>{const r=await api.get("/support/tickets/me");return rowsOf(r.data);},enabled:tab==="tickets"});
  const ticketDetail=useQuery({queryKey:["my-support-ticket",selectedTicketId],queryFn:async()=>{const r=await api.get(`/support/tickets/${encodeURIComponent(selectedTicketId!)}`);return r.data as Row;},enabled:tab==="tickets"&&Boolean(selectedTicketId)});
+ const acknowledgeDocument=useMutation({
+  mutationFn:async(assignmentId:string)=>{
+   if(!signatoryName.trim()||!acknowledgementText.trim())throw new Error("Enter your signatory name and acknowledgement statement.");
+   return api.post(`/document-assignments/${encodeURIComponent(assignmentId)}/acknowledge`,{signatoryName:signatoryName.trim(),acknowledgementText:acknowledgementText.trim()});
+  },
+  onSuccess:async()=>{setSignatoryName("");await client.invalidateQueries({queryKey:["my-document-assignments"]});},
+ });
  const createTicket=useMutation({mutationFn:async()=>{const validation=validateSupportTicketDraft(ticketForm);if(validation)throw new Error(validation);return api.post("/support/tickets",ticketForm);},onSuccess:async()=>{setTicketForm({subject:"",category:"access",priority:"normal",description:""});await client.invalidateQueries({queryKey:["my-support-tickets"]});}});
 const addTicketComment = useMutation({
   mutationFn: async () => {
@@ -76,7 +84,32 @@ const addTicketComment = useMutation({
  <h3 className="hr-list-title">My request history</h3>{requestsQuery.isLoading?<div className="platform-loading">Loading requests…</div>:requestsQuery.isError?<div className="hr-inline-error">Request history could not be loaded.</div>:<div className="hr-request-list">{(requestsQuery.data??[]).map((r,i)=><article className="hr-request-row" key={String(r.id??i)}><div className="hr-request-main"><strong>{val(r,"leaveType","description")}</strong><span>{val(r,"reason","description")}</span><small>{val(r,"startDate","createdAt")} · {val(r,"state","status")}</small></div><span className="attendance-status pending">{val(r,"state","status")}</span></article>)}</div>}
  </div>}
  {tab==="payslips"&&<div className="employee-self-card"><h2>My payroll records</h2>{payslipsQuery.isLoading?<div className="platform-loading">Loading payroll…</div>:payslipsQuery.isError?<div className="hr-inline-error">Payroll records could not be loaded.</div>:<div className="hr-request-list">{(payslipsQuery.data??[]).map((p,i)=><article className="hr-request-row" key={String(p.id??i)}><div className="hr-request-main"><strong>{val(p,"year")} · {val(p,"month")}</strong><span>Net amount: {val(p,"netAmount")} {val(p,"currency")}</span><small>{val(p,"state")}</small></div></article>)}</div>}<div className="hr-policy-note">The backend currently returns payroll records as JSON. PDF payslip generation and download are not available yet.</div></div>}
- {tab==="documents"&&<div className="employee-self-card"><h2>My employee documents</h2>{documentsQuery.isLoading?<div className="platform-loading">Loading documents…</div>:documentsQuery.isError?<div className="hr-inline-error">Documents could not be loaded.</div>:<div className="hr-request-list">{(documentsQuery.data??[]).map((d,i)=><article className="hr-request-row" key={String(d.id??i)}><div className="hr-request-main"><strong>{val(d,"name")}</strong><span>{val(d,"contentType")} · {val(d,"sizeBytes")} bytes</span><small>{val(d,"createdAt")}</small></div><button className="module-create" disabled={downloadMutation.isPending} onClick={()=>downloadMutation.mutate(String(d.id))}><Download size={13}/> Download</button></article>)}</div>}{downloadMutation.isError&&<div className="hr-inline-error">Document download failed.</div>}</div>}
+ {tab==="documents"&&<div className="employee-self-card">
+ <div className="employee-self-card-head"><div><h2>Assigned policies & acknowledgements</h2><p>Review the exact document version assigned to your employee account. Acknowledgement is recorded with a timestamp and evidence hash.</p></div></div>
+ {documentAssignmentsQuery.isLoading?<div className="platform-loading">Loading assigned documents…</div>
+  :documentAssignmentsQuery.isError?<div className="hr-inline-error">Assigned documents could not be loaded.</div>
+  :(documentAssignmentsQuery.data??[]).length===0?<div className="hr-empty">You have no assigned policy documents.</div>
+  :<div className="hr-request-list">{(documentAssignmentsQuery.data??[]).map((assignment,index)=>{
+   const assignmentId=String(assignment.id??index);const acknowledged=String(assignment.state??"").toLowerCase()==="acknowledged";
+   return <article className="hr-request-row" key={assignmentId}>
+    <div className="hr-request-main"><strong>{val(assignment,"title")} · {val(assignment,"templateCode")} v{val(assignment,"version")}</strong>
+     <span>{val(assignment,"state")} · Assigned {val(assignment,"assignedAt")} · Due {val(assignment,"dueAt")}</span>
+     <p style={{whiteSpace:"pre-wrap"}}>{val(assignment,"contentSnapshot")}</p>
+     {acknowledged?<small>Acknowledged by {val(assignment,"signatoryName")} · {val(assignment,"acknowledgedAt")} · Evidence {val(assignment,"signatureEvidenceHash")}</small>
+      :<div className="hr-form-grid">
+       <label>Your full name<input maxLength={160} required value={signatoryName} onChange={event=>setSignatoryName(event.target.value)}/></label>
+       <label className="hr-wide">Acknowledgement statement<textarea maxLength={1000} required value={acknowledgementText} onChange={event=>setAcknowledgementText(event.target.value)}/></label>
+       <div className="hr-form-actions"><button type="button" className="module-create" disabled={acknowledgeDocument.isPending||!signatoryName.trim()||!acknowledgementText.trim()} onClick={()=>acknowledgeDocument.mutate(assignmentId)}>{acknowledgeDocument.isPending?"Recording…":"Acknowledge document"}</button></div>
+      </div>}
+    </div>
+   </article>;
+  })}</div>}
+ {acknowledgeDocument.isError&&<div className="hr-inline-error">{acknowledgeDocument.error instanceof Error?acknowledgeDocument.error.message:"Acknowledgement failed. This assignment may already be acknowledged or archived."}</div>}
+ <div className="hr-policy-note">Acknowledgement records the authenticated employee, the assigned template version and a SHA-256 evidence hash. This is an acknowledgement record, not a qualified electronic signature or identity-verified signing service.</div>
+ <h3 className="hr-list-title">Uploaded employee files</h3>
+ {documentsQuery.isLoading?<div className="platform-loading">Loading documents…</div>:documentsQuery.isError?<div className="hr-inline-error">Documents could not be loaded.</div>:<div className="hr-request-list">{(documentsQuery.data??[]).map((d,i)=><article className="hr-request-row" key={String(d.id??i)}><div className="hr-request-main"><strong>{val(d,"name")}</strong><span>{val(d,"contentType")} · {val(d,"sizeBytes")} bytes</span><small>{val(d,"createdAt")}</small></div><button className="module-create" disabled={downloadMutation.isPending} onClick={()=>downloadMutation.mutate(String(d.id))}><Download size={13}/> Download</button></article>)}</div>}
+ {downloadMutation.isError&&<div className="hr-inline-error">Document download failed.</div>}
+ </div>}
  {tab==="tickets"&&<div className="employee-self-card"><div className="employee-self-card-head"><div><h2>Employee helpdesk</h2><p>Raise a support request and follow the responses and resolution status.</p></div></div>
  <form className="hr-form-grid" onSubmit={event=>{event.preventDefault();createTicket.mutate();}}>
  <label>Subject<input required maxLength={160} value={ticketForm.subject} onChange={event=>setTicketForm(v=>({...v,subject:event.target.value}))}/></label>
