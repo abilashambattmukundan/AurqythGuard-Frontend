@@ -1,34 +1,35 @@
 # Stage 6 — Support desk and investigation API contracts
 
-All endpoints are tenant-scoped by the authenticated principal. The server derives tenant, branch and employee identity from the session; clients must not choose or override tenant identity. Every mutation must be permission-checked and audited.
+All endpoints are tenant-scoped by the authenticated principal. The server derives tenant, branch and employee identity from the session; clients must not choose or override tenant identity. Every mutation is permission-checked and audited.
 
 ## Employee support
 
-- `GET /api/v1/support/tickets/me` — tickets visible to the authenticated employee.
-- `POST /api/v1/support/tickets` — create a ticket with `{ subject, category, priority, description }`.
-- `GET /api/v1/support/tickets/{ticketId}` — read only when requester or authorized support staff.
-- `POST /api/v1/support/tickets/{ticketId}/comments` — add `{ message }`; enforce visibility and content limits.
+- `GET /api/v1/support/tickets/me` — requester-owned tickets for the authenticated user.
+- `GET /api/v1/support/tickets` — permission-scoped support queue with optional status, priority and branch filters.
+- `POST /api/v1/support/tickets` — create a ticket with `{ branchId?, subject, description, category, priority? }`; requester and tenant are derived from the authenticated actor.
+- `GET /api/v1/support/tickets/{ticketId}` — requester-owned or support-read access within tenant and branch scope; internal messages are hidden from requesters.
+- `POST /api/v1/support/tickets/{ticketId}/messages` — add `{ body, isInternal? }`; only support managers may create internal messages.
+- `PATCH /api/v1/support/tickets/{ticketId}/assignment` — assign `{ userId }`; assignee must belong to the same tenant and accessible branch.
+- `PATCH /api/v1/support/tickets/{ticketId}/state` — transition using `{ action }`; supported actions are start, resolve, close and reopen, subject to the server-side transition matrix.
 
-## Support desk
+## Ticket-linked investigations
 
-- `GET /api/v1/support/tickets` — permission-scoped queue; filters may include status, category, priority, assignee and date range.
-- `PATCH /api/v1/support/tickets/{ticketId}/assignment` — assign `{ assigneeUserId }`; validate assignee belongs to same tenant and has support permission.
-- `PATCH /api/v1/support/tickets/{ticketId}/status` — transition `{ status }`; enforce an explicit server-side transition matrix and require resolution notes when closing/resolving if policy requires.
-- `GET /api/v1/support/tickets/{ticketId}` — include authorized requester, assignment, SLA, status history and comments.
+- `POST /api/v1/support/tickets/{ticketId}/investigations` — create an investigation with `{ title, summary }` linked to an existing support ticket.
+- `GET /api/v1/support/investigations?page=1&pageSize=50&status=...` — branch-scoped paginated investigation queue; page size is capped at 100.
+- `GET /api/v1/support/investigations/{investigationId}` — returns `{ investigation, entries }`.
+- `POST /api/v1/support/investigations/{investigationId}/entries` — add `{ entryType: "Note" | "Finding", body }`. Evidence entries cannot be created by submitting a caller-controlled storage reference.
+- `POST /api/v1/support/investigations/{investigationId}/evidence` — multipart form upload with `file` and optional `description`. Supports PDF, PNG and JPEG up to 25 MB. The backend checks the file signature, stores the object through the application storage abstraction, creates the evidence entry, and audits the upload. The tenant and branch are derived from the investigation record.
+- `GET /api/v1/support/investigations/{investigationId}/evidence/{entryId}` — download only an evidence entry attached to that investigation, after tenant, branch and permission checks. Responses use private no-store caching and `X-Content-Type-Options: nosniff`.
+- `PATCH /api/v1/support/investigations/{investigationId}/state` — supported actions: start, close and reopen.
 
-Allowed statuses: `open`, `in-progress`, `waiting-for-requester`, `resolved`, `closed`. Reopening a closed ticket must be a separately authorized transition.
+## Not implemented by this contract
 
-## Investigation evidence
-
-- `POST /api/v1/investigations/{caseId}/evidence` — multipart upload with one `file` field.
-- Enforce per-tenant case access, reviewer permissions, file-size and content-type allowlists, malware scanning, private object storage, cryptographic digest, immutable evidence metadata and retention policy.
-- Do not trust client-supplied uploader, tenant, integrity status or timestamps. The server derives these values.
-- Return evidence metadata only; downloads must use an authorized, short-lived access mechanism.
+Employee explanation requests, customer confirmation requests, risk scoring, disciplinary decisions and appeal reviews are not backed by these APIs. They must not be shown as operational until separate domain workflows, authorization rules, audit trails, persistence and integration tests are implemented. This contract does not claim these workflows are complete.
 
 ## Security and operational requirements
 
 - Apply tenant and branch isolation on every read and write; do not trust IDs from the browser.
-- Audit ticket creation, comments, assignment, status changes, evidence upload, evidence access, findings and appeal decisions.
-- Use optimistic concurrency/version checks for concurrent ticket updates.
-- Apply rate limits, request-size limits, safe text rendering and attachment scanning.
-- Return structured validation and authorization errors. The UI must never display success until the server confirms the mutation.
+- Audit ticket creation, messages, assignment, status changes, investigation creation, entries, evidence upload/download and state changes.
+- Evidence references are created only by the server-side upload workflow; clients cannot point an entry at an arbitrary storage key.
+- Enforce file-size and content-signature validation. Store only opaque application-managed keys in the database; never return raw storage keys to the client.
+- Use safe text rendering and return structured validation and authorization errors. The UI must never display success until the server confirms the mutation.

@@ -1,52 +1,246 @@
 import { useMemo, useState } from "react";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileSearch, MessageSquare, RefreshCw, ShieldCheck, UserRound, XCircle, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, ArrowLeft, Download, FileSearch, MessageSquare, RefreshCw, ShieldCheck, Ticket, Upload } from "lucide-react";
 import { api } from "../../lib/api";
 
-type Row=Record<string,unknown>;
-function listOf(data:unknown):Row[]{if(Array.isArray(data))return data as Row[];if(data&&typeof data==="object"){const v=data as {items?:unknown;data?:unknown};if(Array.isArray(v.items))return v.items as Row[];if(Array.isArray(v.data))return v.data as Row[];}return [];}
-function val(row:Row,...keys:string[]){for(const k of keys){if(row[k]!==undefined&&row[k]!==null)return String(row[k]);}return "—";}
-export default function InvestigationCentrePage(){
- const [selected,setSelected]=useState<string|null>(null);
- const [note,setNote]=useState("");
- const [decisionReason,setDecisionReason]=useState("");
- const [appealReason,setAppealReason]=useState("");
- const [search,setSearch]=useState("");
- const [statusFilter,setStatusFilter]=useState("all");
- const [riskFilter,setRiskFilter]=useState("all");
- const [evidenceFile,setEvidenceFile]=useState<File|null>(null);
- const [notice,setNotice]=useState("");
- const client=useQueryClient();
- const queue=useQuery({queryKey:["investigation-cases"],queryFn:async()=>{const r=await api.get("/investigations");return listOf(r.data);}});
- const detail=useQuery({queryKey:["investigation-case",selected],queryFn:async()=>{const r=await api.get(`/investigations/${encodeURIComponent(selected!)}`);return r.data as Row;},enabled:Boolean(selected)});
- const mutation=useMutation({mutationFn:async(input:{action:string;body?:Row})=>api.post(`/investigations/${encodeURIComponent(selected!)}/${input.action}`,input.body??{}),onSuccess:async()=>{setNotice("Investigation action recorded in the audit trail.");setNote("");setDecisionReason("");setAppealReason("");await Promise.all([client.invalidateQueries({queryKey:["investigation-cases"]}),client.invalidateQueries({queryKey:["investigation-case",selected]})]);}});
- const evidenceMutation=useMutation({mutationFn:async()=>{if(!selected||!evidenceFile)throw new Error("Select an evidence file.");const body=new FormData();body.append("file",evidenceFile);return api.post(`/investigations/${encodeURIComponent(selected)}/evidence`,body,{headers:{"Content-Type":"multipart/form-data"}});},onSuccess:async()=>{setEvidenceFile(null);setNotice("Evidence uploaded. Verify its integrity and metadata in the case record.");await client.invalidateQueries({queryKey:["investigation-case",selected]});}});
- const cases=queue.data??[];
- const filteredCases=useMemo(()=>cases.filter(item=>{const haystack=[val(item,"caseNumber","reference","id"),val(item,"summary","description"),val(item,"employeeName","subjectName")].join(" ").toLowerCase();const statusOk=statusFilter==="all"||val(item,"status","state").toLowerCase()===statusFilter;const riskOk=riskFilter==="all"||val(item,"riskLevel","severity").toLowerCase()===riskFilter;return haystack.includes(search.toLowerCase())&&statusOk&&riskOk;}),[cases,search,statusFilter,riskFilter]);
- const data=(detail.data??{}) as Row;
- const evidence=listOf(data.evidence);
- const timeline=listOf(data.timeline);
- const appeals=listOf(data.appeals);
- if(selected)return <section className="module-workspace"><button className="investigation-back" onClick={()=>{setSelected(null);setNotice("");}}><ArrowLeft size={14}/> Back to case queue</button>
-  {detail.isLoading?<div className="module-skeleton"><i/><i/><i/></div>:detail.isError?<div className="module-empty"><h2>Case details unavailable</h2><button className="module-refresh" onClick={()=>detail.refetch()}>Retry</button></div>:<>
-   <div className="investigation-detail-head"><div><div className="module-kicker"><ShieldCheck size={13}/> HUMAN REVIEW REQUIRED</div><h1>{val(data,"caseNumber","reference","id")}<span>.</span></h1><p>{val(data,"summary","description")}</p></div><span className={`investigation-risk ${/high|critical/i.test(val(data,"riskLevel","severity"))?"risk-high":"risk-normal"}`}>{val(data,"riskLevel","severity")}</span></div>
-   <div className="investigation-detail-grid"><div className="investigation-panel"><h2><FileSearch size={15}/> Supporting evidence</h2>{evidence.length?evidence.map((item,index)=><div className="investigation-evidence" key={String(item.id??index)}><strong>{val(item,"type","evidenceType","title")}</strong><span>{val(item,"description","summary")}</span><small>{val(item,"capturedAt","createdAt")} · {val(item,"integrityStatus","source")}</small></div>):<p className="platform-loading">No evidence attached to this case.</p>}
-    <form className="investigation-note-form" onSubmit={event=>{event.preventDefault();evidenceMutation.mutate();}}><label>Attach supporting evidence<input type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" onChange={event=>setEvidenceFile(event.target.files?.[0]??null)}/></label><button className="module-create" disabled={evidenceMutation.isPending||!evidenceFile}>{evidenceMutation.isPending?"Uploading…":"Upload evidence"}</button>{evidenceMutation.isError&&<p className="customer-action-error">Evidence upload failed. Check file policy and permissions.</p>}</form>
-    <h2><MessageSquare size={15}/> Event timeline</h2>{timeline.length?timeline.map((event,index)=><div className="investigation-timeline" key={String(event.id??index)}><i/><div><strong>{val(event,"event","title")}</strong><span>{val(event,"description","detail")}</span><small>{val(event,"occurredAt","createdAt")}</small></div></div>):<p className="platform-loading">No timeline events returned.</p>}
-   </div><aside className="investigation-panel"><h2><UserRound size={15}/> Case subject</h2><div className="investigation-subject"><strong>{val(data,"employeeName","subjectName")}</strong><span>{val(data,"employeeId","subjectId")} · {val(data,"branchName","branch")}</span></div>
-    <div className="investigation-action-list"><button onClick={()=>mutation.mutate({action:"explanations/request"})}>Request employee explanation</button><button onClick={()=>mutation.mutate({action:"customer-confirmation/request"})}>Request customer confirmation</button><button onClick={()=>mutation.mutate({action:"escalate"})}>Escalate case</button></div>
-    <form className="investigation-note-form" onSubmit={e=>{e.preventDefault();mutation.mutate({action:"notes",body:{note}});}}><label>Add investigation note<textarea required value={note} onChange={e=>setNote(e.target.value)} placeholder="Record evidence-based observations…"/></label><button className="module-create" disabled={mutation.isPending||!note.trim()}>Save note</button></form>
-    <form className="investigation-decision-form" onSubmit={e=>{e.preventDefault();mutation.mutate({action:"decision",body:{decision:"approve-finding",reason:decisionReason}});}}><label>Approve finding · rationale<textarea required value={decisionReason} onChange={e=>setDecisionReason(e.target.value)} placeholder="Document the evidence and reasoning…"/></label><button className="investigation-approve" disabled={mutation.isPending||!decisionReason.trim()}><CheckCircle2 size={13}/> Record finding</button></form>
-    <button className="investigation-reject" onClick={()=>{if(decisionReason.trim())mutation.mutate({action:"decision",body:{decision:"reject-finding",reason:decisionReason}});else setNotice("Enter a documented rationale before rejecting a finding.");}}><XCircle size={13}/> Reject finding using rationale above</button>
-    <form className="investigation-decision-form" onSubmit={e=>{e.preventDefault();mutation.mutate({action:"appeals/review",body:{decision:"reviewed",reason:appealReason}});}}><label>Appeal review notes<textarea value={appealReason} onChange={e=>setAppealReason(e.target.value)} placeholder="Record the appeal review outcome…"/></label><button className="module-refresh" disabled={mutation.isPending||!appealReason.trim()}>Record appeal review</button></form>
-    {appeals.length>0&&<div className="investigation-appeals"><strong>Appeal history</strong>{appeals.map((a,index)=><p key={String(a.id??index)}>{val(a,"status","decision")} · {val(a,"createdAt","submittedAt")}</p>)}</div>}
-   </aside></div>
-   {notice&&<div className="customer-action-success">{notice}</div>}{mutation.isError&&<div className="customer-action-error">The action could not be completed. Verify your permissions and try again.</div>}
-   <div className="investigation-human-review"><AlertTriangle size={15}/> Risk signals support review; they are not disciplinary findings. Final decisions require authorized human review and an auditable rationale.</div>
-  </>}
- </section>;
- return <section className="module-workspace"><div className="module-heading"><div><div className="module-kicker"><ShieldCheck size={13}/> FRAUD CASE MANAGEMENT</div><h1>Investigation centre<span>.</span></h1><p>Review explainable risk signals, evidence, employee responses, customer confirmation, decisions and appeals.</p></div><button className="module-refresh" onClick={()=>queue.refetch()} disabled={queue.isFetching}><RefreshCw size={14}/> Refresh</button></div>
-  <div className="module-toolbar"><label className="module-search"><Search size={14}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search case, subject or reference"/></label><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="open">Open</option><option value="under-review">Under review</option><option value="awaiting-response">Awaiting response</option><option value="closed">Closed</option></select><select value={riskFilter} onChange={event=>setRiskFilter(event.target.value)}><option value="all">All risk levels</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></div>
-  {queue.isLoading?<div className="module-skeleton">{[1,2,3].map(n=><i key={n}/>)}</div>:queue.isError?<div className="module-empty"><h2>Investigation queue unavailable</h2><p>Check the investigation service and your review permissions.</p><button className="module-refresh" onClick={()=>queue.refetch()}>Retry</button></div>:filteredCases.length===0?<div className="module-empty"><ShieldCheck size={22}/><h2>{cases.length===0?"No investigation cases":"No matching cases"}</h2><p>Cases requiring authorized review will appear here.</p></div>:<div className="investigation-queue">{filteredCases.map((item,index)=><button className="investigation-case-row" key={String(item.id??index)} onClick={()=>{setSelected(String(item.id??item.caseId));setNotice("");}}><div className="investigation-case-icon"><AlertTriangle size={17}/></div><div><strong>{val(item,"caseNumber","reference","id")}</strong><span>{val(item,"summary","description")}</span><small>{val(item,"employeeName","subjectName")} · {val(item,"createdAt","detectedAt")} · {val(item,"status","state")}</small></div><span className={`investigation-risk ${/high|critical/i.test(val(item,"riskLevel","severity"))?"risk-high":"risk-normal"}`}>{val(item,"riskLevel","severity")}</span></button>)}</div>}
- </section>;
+type Row = Record<string, unknown>;
+type InvestigationDetail = { investigation?: Row; entries?: Row[] };
+
+function rowsOf(data: unknown): Row[] {
+  if (Array.isArray(data)) return data as Row[];
+  if (data && typeof data === "object") {
+    const value = data as { items?: unknown; data?: unknown };
+    if (Array.isArray(value.items)) return value.items as Row[];
+    if (Array.isArray(value.data)) return value.data as Row[];
+  }
+  return [];
+}
+function value(row: Row | undefined, ...keys: string[]): string {
+  if (!row) return "—";
+  for (const key of keys) {
+    const item = row[key];
+    if (item !== undefined && item !== null && item !== "") return String(item);
+  }
+  return "—";
+}
+function dateLabel(value: string): string {
+  const date = new Date(value);
+  return value && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "—";
+}
+function nextAction(status: string): string | null {
+  switch (status.toLowerCase()) {
+    case "open": return "start";
+    case "inprogress": return "close";
+    case "closed": return "reopen";
+    default: return null;
+  }
+}
+
+export default function InvestigationCentrePage() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [entryType, setEntryType] = useState<"Note" | "Finding">("Note");
+  const [entryBody, setEntryBody] = useState("");
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceDescription, setEvidenceDescription] = useState("");
+  const [notice, setNotice] = useState("");
+  const client = useQueryClient();
+
+  const queue = useQuery({
+    queryKey: ["investigation-cases"],
+    queryFn: async () => rowsOf((await api.get("/support/investigations", { params: { page: 1, pageSize: 100 } })).data),
+  });
+  const detail = useQuery({
+    queryKey: ["investigation-case", selected],
+    queryFn: async () => (await api.get<InvestigationDetail>(`/support/investigations/${encodeURIComponent(selected!)}`)).data,
+    enabled: Boolean(selected),
+  });
+  const investigation = detail.data?.investigation;
+  const entries = detail.data?.entries ?? [];
+
+  const refresh = async () => Promise.all([
+    client.invalidateQueries({ queryKey: ["investigation-cases"] }),
+    client.invalidateQueries({ queryKey: ["investigation-case", selected] }),
+  ]);
+  const addEntry = useMutation({
+    mutationFn: async () => {
+      if (!selected || !entryBody.trim()) throw new Error("Enter an investigation entry.");
+      return api.post(`/support/investigations/${encodeURIComponent(selected)}/entries`, {
+        entryType, body: entryBody.trim(),
+      });
+    },
+    onSuccess: async () => {
+      setEntryBody("");
+      setNotice(`${entryType} saved to the investigation record.`);
+      await refresh();
+    },
+  });
+  const uploadEvidence = useMutation({
+    mutationFn: async () => {
+      if (!selected || !evidenceFile) throw new Error("Select a PDF, PNG or JPEG evidence file.");
+      const form = new FormData();
+      form.append("file", evidenceFile);
+      if (evidenceDescription.trim()) form.append("description", evidenceDescription.trim());
+      return api.post(`/support/investigations/${encodeURIComponent(selected)}/evidence`, form);
+    },
+    onSuccess: async () => {
+      setEvidenceFile(null);
+      setEvidenceDescription("");
+      setNotice("Evidence uploaded and attached to the investigation.");
+      await refresh();
+    },
+  });
+  const downloadEvidence = useMutation({
+    mutationFn: async (entryId: string) => ({
+      entryId,
+      response: await api.get(`/support/investigations/${encodeURIComponent(selected!)}/evidence/${encodeURIComponent(entryId)}`, { responseType: "blob" }),
+    }),
+    onSuccess: ({ entryId, response }) => {
+      const disposition = response.headers?.["content-disposition"] as string | undefined;
+      const match = disposition?.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+      const fileName = match?.[1] ? decodeURIComponent(match[1].replace(/^"|"$/g, "")) : `investigation-evidence-${entryId}`;
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  });
+  const transition = useMutation({
+    mutationFn: async (action: string) => {
+      if (!selected) throw new Error("Select an investigation.");
+      return api.patch(`/support/investigations/${encodeURIComponent(selected)}/state`, { action });
+    },
+    onSuccess: async () => {
+      setNotice("Investigation status updated by the server.");
+      await refresh();
+    },
+  });
+
+  const cases = queue.data ?? [];
+  const filtered = useMemo(() => cases.filter(item => {
+    const status = value(item, "status").toLowerCase();
+    const statusMatches = statusFilter === "all" || status === statusFilter;
+    const haystack = [value(item, "title"), value(item, "summary"), value(item, "ticketId"), value(item, "id")].join(" ").toLowerCase();
+    return statusMatches && haystack.includes(search.toLowerCase());
+  }), [cases, search, statusFilter]);
+
+  if (selected) {
+    const status = value(investigation, "status");
+    const action = nextAction(status);
+    return (
+      <section className="module-workspace">
+        <button className="module-refresh" onClick={() => { setSelected(null); setNotice(""); }}>
+          <ArrowLeft size={14} /> Back to investigation queue
+        </button>
+        {detail.isLoading ? <div className="module-skeleton"><i /><i /><i /></div> : detail.isError || !investigation ? (
+          <div className="module-empty">
+            <h2>Investigation details unavailable</h2>
+            <p>The support investigation API did not return this record.</p>
+            <button className="module-refresh" onClick={() => detail.refetch()}>Retry</button>
+          </div>
+        ) : (
+          <>
+            <div className="module-heading">
+              <div>
+                <div className="module-kicker"><ShieldCheck size={13} /> TICKET-LINKED INVESTIGATION</div>
+                <h1>{value(investigation, "title")}<span>.</span></h1>
+                <p>{value(investigation, "summary")}</p>
+              </div>
+              <span className="attendance-status pending">{status}</span>
+            </div>
+            <div className="investigation-detail-grid">
+              <div className="investigation-panel">
+                <h2><FileSearch size={15} /> Investigation record</h2>
+                <div className="investigation-subject">
+                  <span>Linked ticket: {value(investigation, "ticketId")}</span>
+                  <span>Branch: {value(investigation, "branchId")}</span>
+                  <span>Opened by: {value(investigation, "openedByUserId")}</span>
+                  <span>Created: {dateLabel(value(investigation, "createdAt"))}</span>
+                  <span>Updated: {dateLabel(value(investigation, "updatedAt"))}</span>
+                </div>
+                <h2><MessageSquare size={15} /> Audit entries</h2>
+                {entries.length === 0 ? <p className="platform-loading">No notes or findings have been recorded.</p> : entries.map((entry, index) => (
+                  <article className="investigation-evidence" key={String(entry.id ?? index)}>
+                    <strong>{value(entry, "entryType")}</strong>
+                    <span>{value(entry, "body")}</span>
+                    <small>{value(entry, "authorUserId")} · {dateLabel(value(entry, "createdAt"))}</small>
+                    {value(entry, "entryType").toLowerCase() === "evidence" && entry.evidenceReference ? <button type="button" className="module-refresh" disabled={downloadEvidence.isPending} onClick={() => downloadEvidence.mutate(String(entry.id))}><Download size={13} /> Download evidence file</button> : null}
+                  </article>
+                ))}
+              </div>
+              <aside className="investigation-panel">
+                <h2>Investigation actions</h2>
+                {action && <button className="module-create" disabled={transition.isPending} onClick={() => transition.mutate(action)}>
+                  {action === "start" ? "Start investigation" : action === "close" ? "Close investigation" : "Reopen investigation"}
+                </button>}
+                <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); addEntry.mutate(); }}>
+                  <label>Entry type
+                    <select value={entryType} onChange={event => setEntryType(event.target.value as "Note" | "Finding")}>
+                      <option value="Note">Investigation note</option>
+                      <option value="Finding">Finding</option>
+                    </select>
+                  </label>
+                  <label>Record details
+                    <textarea required maxLength={5000} value={entryBody} onChange={event => setEntryBody(event.target.value)} placeholder="Record factual observations and supporting rationale…" />
+                  </label>
+                  <button className="module-create" disabled={addEntry.isPending || !entryBody.trim()}>Save entry</button>
+                </form>
+                <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); uploadEvidence.mutate(); }}>
+                  <label>Attach evidence file
+                    <input type="file" accept="application/pdf,image/png,image/jpeg" onChange={event => setEvidenceFile(event.target.files?.[0] ?? null)} />
+                  </label>
+                  <label>Evidence description (optional)
+                    <textarea maxLength={5000} value={evidenceDescription} onChange={event => setEvidenceDescription(event.target.value)} placeholder="Describe what this evidence demonstrates…" />
+                  </label>
+                  <button className="module-create" disabled={uploadEvidence.isPending || !evidenceFile}><Upload size={14} /> {uploadEvidence.isPending ? "Uploading…" : "Upload evidence"}</button>
+                </form>
+                <p className="hr-policy-note">Evidence files are limited to PDF, PNG and JPEG, validated by file signature, limited to 25 MB and accessible only to authorized investigation users in the same tenant and branch.</p>
+                {uploadEvidence.isError && <div className="customer-action-error">Evidence upload failed. Check file type, size and investigation access.</div>}
+                {downloadEvidence.isError && <div className="customer-action-error">Evidence download failed. Check investigation access and file availability.</div>}
+                {notice && <div className="customer-action-success">{notice}</div>}
+                {addEntry.isError || transition.isError ? <div className="customer-action-error">The server rejected the investigation update. Check access and the current state, then retry.</div> : null}
+              </aside>
+            </div>
+          </>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="module-workspace">
+      <div className="module-heading">
+        <div>
+          <div className="module-kicker"><ShieldCheck size={13} /> SUPPORT INVESTIGATION WORKFLOW</div>
+          <h1>Investigation register<span>.</span></h1>
+          <p>Review ticket-linked investigations, record findings and manage their supported lifecycle.</p>
+        </div>
+        <button className="module-refresh" onClick={() => queue.refetch()} disabled={queue.isFetching}><RefreshCw size={14} /> Refresh</button>
+      </div>
+      <div className="module-toolbar">
+        <label className="module-search"><Ticket size={14} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search title, summary or ticket ID" /></label>
+        <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+          <option value="all">All statuses</option><option value="open">Open</option><option value="inprogress">In progress</option><option value="closed">Closed</option>
+        </select>
+      </div>
+      {queue.isLoading ? <div className="module-skeleton"><i /><i /><i /></div> : queue.isError ? (
+        <div className="module-empty"><h2>Investigation queue unavailable</h2><p>Check support investigation permissions and backend deployment.</p><button className="module-refresh" onClick={() => queue.refetch()}>Retry</button></div>
+      ) : filtered.length === 0 ? (
+        <div className="module-empty"><ShieldCheck size={22} /><h2>{cases.length ? "No matching investigations" : "No investigations yet"}</h2><p>Open an investigation from a support ticket to create a linked investigation record.</p></div>
+      ) : (
+        <div className="investigation-queue">
+          {filtered.map((item, index) => <button className="investigation-case-row" key={String(item.id ?? index)} onClick={() => { setSelected(String(item.id)); setNotice(""); }}>
+            <div className="investigation-case-icon"><AlertTriangle size={17} /></div>
+            <div><strong>{value(item, "title")}</strong><span>{value(item, "summary")}</span><small>Ticket {value(item, "ticketId")} · {dateLabel(value(item, "updatedAt"))}</small></div>
+            <span className="attendance-status pending">{value(item, "status")}</span>
+          </button>)}
+        </div>
+      )}
+    </section>
+  );
 }

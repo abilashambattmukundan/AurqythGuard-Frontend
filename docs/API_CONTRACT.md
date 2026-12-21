@@ -83,11 +83,53 @@ MFA is a single login request with optional `mfaCode`; the backend does not use 
 
 Collections return arrays or `{ items: [...] }`. The dashboard intentionally scopes non-employee-read users to their own employee record; users with `employee.read` see tenant-level aggregates. Live employee locations require `employee.read`; the heatmap returns rounded, aggregated coordinates only.
 
-## Current backend gaps (not callable by this web client)
+## Additional implemented workflows
 
-The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM campaigns; investigation/fraud case management; platform super-admin billing and tenant catalogue; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
+### Customer portal and visit verification
+- `GET /customer/profile`, `PATCH /customer/profile/contact`, `GET /customer/visits`, `GET /customer/locations` and `GET /customer/summary`.
+- `POST /customer/visits/{visitId}/verification/otp`, `POST /customer/visits/{visitId}/verification/confirm-otp` and `POST /customer/visits/{visitId}/verification/confirm-qr`.
+- Visit rejection, feedback, reporting and response history are available under `/customer/visits/{visitId}`.
+- The API derives customer, tenant and visit ownership from the authenticated customer principal; client-supplied IDs do not grant cross-customer access.
 
-The UI now avoids issuing requests to absent endpoints and labels unavailable workflows instead of fabricating results. Apply additive migrations `002_work_mode_policies.sql` and `003_crm_leads_followups.sql` to existing databases before enabling their APIs. The notification preview is intentionally empty until a user-scoped notification feed is implemented.
+### CRM campaigns and route planning
+- CRM campaigns: `GET/POST /crm/campaigns`, campaign detail, audience preview, activation, state changes and recipient management. Requires campaign permissions.
+- Marketing consent: `PUT /leads/{leadId}/marketing-consent`.
+- Territories: `GET/POST /territories` and `POST /territories/{territoryId}/deactivate`.
+- Routes and stops: `GET/POST /routes`, `GET/POST /routes/{routeId}/stops`, and state transitions for routes and stops.
+- These workflows are tenant- and branch-scoped by the backend.
+
+### Support and investigations
+- Support queue and ticket creation: `GET/POST /support/tickets`; employee self-service queue: `GET /support/tickets/me`.
+- Ticket detail/messages, assignment and state changes are exposed under `/support/tickets/{ticketId}`.
+- Ticket-linked investigations: `POST /support/tickets/{ticketId}/investigations`, `GET /support/investigations`, investigation detail, entries and state changes.
+- Investigation entries support notes, findings and pre-existing application-managed evidence references. There is no multipart evidence-upload, fraud scoring, employee-explanation request, customer-confirmation request or appeal decision API.
+
+### Notifications and platform administration
+- Notification inbox: `GET /notifications/inbox`, unread count, mark-read, acknowledgement, read-all and archive.
+- Notification preferences: `GET/PUT /notifications/preferences`, stored against the authenticated user; tenant delivery receipts and signed provider receipt callbacks are also implemented.
+- External FCM/APNs/email/SMS provider delivery still requires operator-configured provider credentials and a trusted delivery adapter.
+- Platform tenant catalogue, subscription plans, usage, onboarding review and platform billing invoice ledger have backend routes. Platform support is read-only.
+- Platform security-event telemetry, announcements and compliance evidence remain unavailable.
+
+### Reports
+- Available reports: `GET /reports/overview`, `/reports/attendance`, `/reports/crm` and `/reports/visits`.
+- CSV exports are available for attendance, employees, CRM leads, visits and expenses.
+- The broader `/reports/analytics` and XLSX export contract is not implemented.
+
+## Current backend gaps
+
+The following capabilities still need backend implementation before the related UI can be considered operational:
+
+- Payroll salary structures, reusable pay components, tax configuration and generated PDF payslips. Current payroll calculation and publication APIs exist, but they do not provide a full salary/tax administration workflow.
+- Document signing, company letterhead generation and legally controlled signature evidence. Employee document upload/download and document-template assignment/acknowledgement are implemented.
+- Full fraud case management: risk signal ingestion/scoring, employee explanation requests, customer confirmation, immutable evidence upload/storage, findings/disciplinary decision workflow and appeals. The currently implemented investigation API is ticket-linked support investigation only.
+- Identity session history and device/session revocation history beyond existing refresh-token rotation and device registration controls.
+- Configurable geofence alert thresholds and alert lifecycle APIs. Geofence creation and GPS attendance checks are implemented.
+- Platform security-event telemetry, announcements and compliance evidence management.
+- Advanced analytics and XLSX exports beyond the existing overview/attendance/CRM/visit reports and CSV exports.
+- External push/email/SMS provider integration and delivery receipts in a configured staging/production environment.
+
+The UI must not issue requests to absent endpoints or present local/demo values as production data. A feature is considered integrated only when its frontend contract, backend route, authorization, persistence, migration, tests and error handling are all verified.
 
 ## Local development and CORS
 

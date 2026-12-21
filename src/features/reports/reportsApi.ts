@@ -27,14 +27,20 @@ export interface ReportMetric {
 }
 export interface ReportTrendPoint {
   date: string;
-  attendance: number;
+  value: number;
+}
+export interface ReportDetailTable {
+  title: string;
+  columns: Array<{ key: string; label: string }>;
+  rows: Array<Record<string, string | number>>;
 }
 export interface ReportsAnalytics {
   generatedAt: string;
   metrics: ReportMetric[];
   trend: ReportTrendPoint[];
-  crm: CrmResponse;
-  visits: VisitsResponse;
+  details?: ReportDetailTable[];
+  crm?: CrmResponse;
+  visits?: VisitsResponse;
 }
 
 export async function getReportsAnalytics(filters: ReportFilters): Promise<ReportsAnalytics> {
@@ -56,9 +62,127 @@ export async function getReportsAnalytics(filters: ReportFilters): Promise<Repor
       { key: "visits", label: "Scheduled visits", value: visits.data.total },
       { key: "expensesAwaitingReview", label: "Expenses awaiting review", value: data.expensesAwaitingReview },
     ],
-    trend: attendance.data.daily.map((item) => ({ date: String(item.date).slice(0, 10), attendance: item.total })),
+    trend: attendance.data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.total })),
     crm: crm.data,
     visits: visits.data,
+  };
+}
+
+
+type PerformanceResponse = {
+  generatedAt: string;
+  totals: {
+    assigned: number;
+    accepted: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+    overdue: number;
+    completionRate: number;
+  };
+  employees: Array<{
+    employeeId: string;
+    employeeCode: string;
+    employeeName: string;
+    assigned: number;
+    completed: number;
+    inProgress: number;
+    overdue: number;
+    completionRate: number;
+  }>;
+  daily: Array<{ date: string; completed: number }>;
+};
+
+export async function getPerformanceAnalytics(filters: ReportFilters): Promise<ReportsAnalytics> {
+  const response = await api.get<PerformanceResponse>("/reports/performance", {
+    params: buildReportQuery(filters),
+  });
+  const data = response.data;
+  return {
+    generatedAt: data.generatedAt,
+    metrics: [
+      { key: "tasksAssigned", label: "Tasks assigned", value: data.totals.assigned },
+      { key: "tasksCompleted", label: "Tasks completed", value: data.totals.completed },
+      { key: "tasksInProgress", label: "Tasks in progress", value: data.totals.inProgress },
+      { key: "tasksOverdue", label: "Overdue tasks", value: data.totals.overdue },
+      { key: "taskCompletionRate", label: "Task completion rate", value: data.totals.completionRate, unit: "%" },
+    ],
+    trend: data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.completed })),
+    details: [{
+      title: "Employee task performance",
+      columns: [
+        { key: "employeeName", label: "Employee" }, { key: "employeeCode", label: "Code" },
+        { key: "assigned", label: "Assigned" }, { key: "completed", label: "Completed" },
+        { key: "inProgress", label: "In progress" }, { key: "overdue", label: "Overdue" },
+        { key: "completionRate", label: "Completion %" },
+      ],
+      rows: data.employees.map((employee) => ({
+        employeeName: employee.employeeName, employeeCode: employee.employeeCode,
+        assigned: employee.assigned, completed: employee.completed, inProgress: employee.inProgress,
+        overdue: employee.overdue, completionRate: employee.completionRate,
+      })),
+    }],
+  };
+}
+
+
+type TerritoryResponse = {
+  generatedAt: string;
+  totals: {
+    routes: number;
+    publishedRoutes: number;
+    inProgressRoutes: number;
+    completedRoutes: number;
+    cancelledRoutes: number;
+    stops: number;
+    completedStops: number;
+    skippedStops: number;
+    pendingStops: number;
+    completionRate: number;
+  };
+  territories: Array<{
+    territoryId: string | null;
+    territoryName: string;
+    routes: number;
+    completedRoutes: number;
+    stops: number;
+    completedStops: number;
+    skippedStops: number;
+    completionRate: number;
+  }>;
+  daily: Array<{ date: string; routes: number }>;
+};
+
+export async function getTerritoryAnalytics(filters: ReportFilters): Promise<ReportsAnalytics> {
+  const response = await api.get<TerritoryResponse>("/reports/territories", {
+    params: buildReportQuery(filters),
+  });
+  const data = response.data;
+  return {
+    generatedAt: data.generatedAt,
+    metrics: [
+      { key: "routes", label: "Routes planned", value: data.totals.routes },
+      { key: "completedRoutes", label: "Routes completed", value: data.totals.completedRoutes },
+      { key: "stops", label: "Territory stops", value: data.totals.stops },
+      { key: "completedStops", label: "Stops completed", value: data.totals.completedStops },
+      { key: "pendingStops", label: "Stops pending", value: data.totals.pendingStops },
+      { key: "territoryCompletionRate", label: "Stop completion rate", value: data.totals.completionRate, unit: "%" },
+    ],
+    trend: data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.routes })),
+    details: [{
+      title: "Territory coverage",
+      columns: [
+        { key: "territoryName", label: "Territory" }, { key: "routes", label: "Routes" },
+        { key: "completedRoutes", label: "Routes completed" }, { key: "stops", label: "Stops" },
+        { key: "completedStops", label: "Stops completed" }, { key: "skippedStops", label: "Stops skipped" },
+        { key: "completionRate", label: "Completion %" },
+      ],
+      rows: data.territories.map((territory) => ({
+        territoryName: territory.territoryName, routes: territory.routes, completedRoutes: territory.completedRoutes,
+        stops: territory.stops, completedStops: territory.completedStops, skippedStops: territory.skippedStops,
+        completionRate: territory.completionRate,
+      })),
+    }],
   };
 }
 

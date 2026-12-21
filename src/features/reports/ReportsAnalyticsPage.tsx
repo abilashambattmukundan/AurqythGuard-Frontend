@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Activity, AlertTriangle, BarChart3, CalendarDays, Download, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { downloadReportExport, getReportsAnalytics, type ReportExport } from "./reportsApi";
+import { downloadReportExport, getPerformanceAnalytics, getReportsAnalytics, getTerritoryAnalytics, type ReportExport } from "./reportsApi";
 import { formatMetric, validateReportFilters, type ReportFilters } from "./reportPolicy";
 
 type ReportKind = "overview" | "performance" | "daily" | "advanced" | "territory";
@@ -28,7 +28,7 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
   const [exportError, setExportError] = useState("");
   const title = reportTitles[reportKind];
   const validation = useMemo(() => validateReportFilters(filters), [filters]);
-  const analytics = useQuery({ queryKey: ["reports-analytics", filters], queryFn: () => getReportsAnalytics(filters), enabled: !validation, retry: false });
+  const analytics = useQuery({ queryKey: ["reports-analytics", reportKind, filters], queryFn: () => reportKind === "performance" ? getPerformanceAnalytics(filters) : reportKind === "territory" ? getTerritoryAnalytics(filters) : getReportsAnalytics(filters), enabled: !validation, retry: false });
   const exportMutation = useMutation({
     mutationFn: (dataset: ReportExport) => downloadReportExport(filters, dataset),
     onError: () => setExportError("The export could not be generated. Check export permissions and try again."),
@@ -72,14 +72,30 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
       <div className="report-data-meta"><span><ShieldCheck size={13}/> Tenant and role scoped</span><span>Generated {new Date(analytics.data.generatedAt).toLocaleString("en-IN")}</span></div>
       {metrics.length ? <div className="report-summary-grid">{metrics.map((metric) => { const Icon = metricIcon(metric.key); return <article key={metric.key}><span>{metric.label}</span><strong>{formatMetric(metric.value)}{metric.unit ?? ""}</strong><small>{metric.previousValue === null || metric.previousValue === undefined ? "No comparison supplied" : `Previous period: ${formatMetric(metric.previousValue)}${metric.unit ?? ""}`}</small><Icon size={17}/></article>; })}</div> : <div className="report-panel report-empty">No KPI metrics were returned for this period.</div>}
       <article className="report-panel report-chart-panel">
-        <div className="report-panel-heading"><div><h2>Operational trend</h2><p>Daily attendance events returned by the backend.</p></div><Activity size={17}/></div>
+        <div className="report-panel-heading"><div><h2>{reportKind === "performance" ? "Daily task completions" : reportKind === "territory" ? "Daily route plans" : "Operational trend"}</h2><p>{reportKind === "performance" ? "Completed tasks grouped by completion date." : reportKind === "territory" ? "Route plans grouped by their scheduled date." : "Daily attendance events returned by the backend."}</p></div><Activity size={17}/></div>
         {trend.length ? <div className="report-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{ top: 8, right: 10, left: -16, bottom: 0 }}>
           <defs><linearGradient id="reportVisitsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#56dce9" stopOpacity={.28}/><stop offset="95%" stopColor="#56dce9" stopOpacity={0}/></linearGradient></defs>
-          <CartesianGrid stroke="#ffffff" strokeOpacity={.07} vertical={false}/><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><Tooltip contentStyle={{ background: "#111b2b", border: "1px solid #2a3a50", borderRadius: 10, color: "#fff" }}/><Area type="monotone" dataKey="attendance" name="Attendance events" stroke="#a78bfa" fill="url(#reportVisitsFill)"/>
+          <CartesianGrid stroke="#ffffff" strokeOpacity={.07} vertical={false}/><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#8291a8", fontSize: 10 }}/><Tooltip contentStyle={{ background: "#111b2b", border: "1px solid #2a3a50", borderRadius: 10, color: "#fff" }}/><Area type="monotone" dataKey="value" name={reportKind === "performance" ? "Tasks completed" : reportKind === "territory" ? "Routes planned" : "Attendance events"} stroke="#a78bfa" fill="url(#reportVisitsFill)"/>
         </AreaChart></ResponsiveContainer></div> : <div className="report-empty">No trend points were returned for this period.</div>}
       </article>
-
+      {analytics.data.details?.map((table) => (
+        <article className="report-panel" key={table.title}>
+          <div className="report-panel-heading"><div><h2>{table.title}</h2><p>Server-calculated, tenant- and branch-scoped results.</p></div><Users size={17}/></div>
+          {table.rows.length === 0 ? <div className="report-empty">No breakdown rows were returned for this period.</div> : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 680 }}>
+                <thead><tr>{table.columns.map((column) => <th key={column.key} style={{ padding: "10px 12px", textAlign: "left", borderBottom: "1px solid var(--border, #334155)", whiteSpace: "nowrap" }}>{column.label}</th>)}</tr></thead>
+                <tbody>{table.rows.map((row, index) => (
+                  <tr key={String(row.employeeCode ?? row.territoryName ?? index)}>
+                    {table.columns.map((column) => <td key={column.key} style={{ padding: "10px 12px", borderBottom: "1px solid var(--border, #334155)", whiteSpace: "nowrap" }}>{typeof row[column.key] === "number" ? Number(row[column.key]).toLocaleString("en-IN") : String(row[column.key] ?? "—")}</td>)}
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </article>
+      ))}
     </> : <div className="report-panel report-empty"><BarChart3 size={22}/><strong>No analytics available</strong><span>The reporting API did not return data for this period.</span></div>}
-    <p className="report-footnote"><ShieldCheck size={14}/> Reports use the backend overview, attendance, CRM and visit endpoints. CSV exports are generated server-side with tenant and branch permission checks.</p>
+    <p className="report-footnote"><ShieldCheck size={14}/> Reports use backend overview, attendance, CRM, visit, task-performance and territory endpoints. CSV exports are generated server-side with tenant and branch permission checks.</p>
   </section>;
 }
