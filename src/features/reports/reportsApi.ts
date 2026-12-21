@@ -95,6 +95,53 @@ export async function getPerformanceAnalytics(filters: ReportFilters): Promise<R
   };
 }
 
+
+type TerritoryResponse = {
+  generatedAt: string;
+  totals: {
+    routes: number;
+    publishedRoutes: number;
+    inProgressRoutes: number;
+    completedRoutes: number;
+    cancelledRoutes: number;
+    stops: number;
+    completedStops: number;
+    skippedStops: number;
+    pendingStops: number;
+    completionRate: number;
+  };
+  territories: Array<{
+    territoryId: string | null;
+    territoryName: string;
+    routes: number;
+    completedRoutes: number;
+    stops: number;
+    completedStops: number;
+    skippedStops: number;
+    completionRate: number;
+  }>;
+  daily: Array<{ date: string; routes: number }>;
+};
+
+export async function getTerritoryAnalytics(filters: ReportFilters): Promise<ReportsAnalytics> {
+  const response = await api.get<TerritoryResponse>("/reports/territories", {
+    params: buildReportQuery(filters),
+  });
+  const data = response.data;
+  return {
+    generatedAt: data.generatedAt,
+    metrics: [
+      { key: "routes", label: "Routes planned", value: data.totals.routes },
+      { key: "completedRoutes", label: "Routes completed", value: data.totals.completedRoutes },
+      { key: "stops", label: "Territory stops", value: data.totals.stops },
+      { key: "completedStops", label: "Stops completed", value: data.totals.completedStops },
+      { key: "pendingStops", label: "Stops pending", value: data.totals.pendingStops },
+      { key: "territoryCompletionRate", label: "Stop completion rate", value: data.totals.completionRate, unit: "%" },
+    ],
+    trend: data.daily.map((item) => ({ date: String(item.date).slice(0, 10), value: item.routes })),
+  };
+}
+
 export type ReportExport = "attendance" | "employees" | "crm-leads" | "visits" | "expenses";
 
 export async function downloadReportExport(filters: ReportFilters, dataset: ReportExport): Promise<void> {
