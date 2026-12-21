@@ -51,6 +51,7 @@ test("company can submit an application without collecting a password", async ({
   await page.getByLabel("Phone number").fill("+91 90000 00000");
   await page.locator(".onboarding-actions button.auth-submit").click();
   await expect(page.getByRole("heading", { name: "Review registration" })).toBeVisible();
+  expect(submissionAttempts).toBe(0);
 
   await page.locator(".onboarding-actions button[type='submit']").click();
   await expect.poll(() => submissionAttempts, { timeout: 5000 }).toBe(1);
