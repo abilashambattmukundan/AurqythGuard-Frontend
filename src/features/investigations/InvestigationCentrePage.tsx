@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, FileSearch, MessageSquare, RefreshCw, ShieldCheck, Ticket } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, FileSearch, MessageSquare, RefreshCw, ShieldCheck, Ticket, Upload } from "lucide-react";
 import { api } from "../../lib/api";
 
 type Row = Record<string, unknown>;
@@ -42,6 +42,8 @@ export default function InvestigationCentrePage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [entryType, setEntryType] = useState<"Note" | "Finding">("Note");
   const [entryBody, setEntryBody] = useState("");
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceDescription, setEvidenceDescription] = useState("");
   const [notice, setNotice] = useState("");
   const client = useQueryClient();
 
@@ -72,6 +74,37 @@ export default function InvestigationCentrePage() {
       setEntryBody("");
       setNotice(`${entryType} saved to the investigation record.`);
       await refresh();
+    },
+  });
+  const uploadEvidence = useMutation({
+    mutationFn: async () => {
+      if (!selected || !evidenceFile) throw new Error("Select a PDF, PNG or JPEG evidence file.");
+      const form = new FormData();
+      form.append("file", evidenceFile);
+      if (evidenceDescription.trim()) form.append("description", evidenceDescription.trim());
+      return api.post(`/support/investigations/${encodeURIComponent(selected)}/evidence`, form);
+    },
+    onSuccess: async () => {
+      setEvidenceFile(null);
+      setEvidenceDescription("");
+      setNotice("Evidence uploaded and attached to the investigation.");
+      await refresh();
+    },
+  });
+  const downloadEvidence = useMutation({
+    mutationFn: async (entryId: string) => ({
+      entryId,
+      response: await api.get(`/support/investigations/${encodeURIComponent(selected!)}/evidence/${encodeURIComponent(entryId)}`, { responseType: "blob" }),
+    }),
+    onSuccess: ({ entryId, response }) => {
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "investigation-evidence-" + entryId;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
     },
   });
   const transition = useMutation({
@@ -133,7 +166,7 @@ export default function InvestigationCentrePage() {
                     <strong>{value(entry, "entryType")}</strong>
                     <span>{value(entry, "body")}</span>
                     <small>{value(entry, "authorUserId")} · {dateLabel(value(entry, "createdAt"))}</small>
-                    {entry.evidenceReference ? <small>Evidence reference: {String(entry.evidenceReference)}</small> : null}
+                    {entry.evidenceReference ? <button type="button" className="module-refresh" disabled={downloadEvidence.isPending} onClick={() => downloadEvidence.mutate(String(entry.id))}><Download size={13} /> Download evidence file</button> : null}
                   </article>
                 ))}
               </div>
@@ -154,7 +187,18 @@ export default function InvestigationCentrePage() {
                   </label>
                   <button className="module-create" disabled={addEntry.isPending || !entryBody.trim()}>Save entry</button>
                 </form>
-                <p className="hr-policy-note">The API currently accepts evidence only as a pre-existing application-managed storage reference. Direct file upload, employee explanation requests, customer confirmation requests and appeal decisions are not exposed by this backend contract and are intentionally not presented as working actions.</p>
+                <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); uploadEvidence.mutate(); }}>
+                  <label>Attach evidence file
+                    <input type="file" accept="application/pdf,image/png,image/jpeg" onChange={event => setEvidenceFile(event.target.files?.[0] ?? null)} />
+                  </label>
+                  <label>Evidence description (optional)
+                    <textarea maxLength={5000} value={evidenceDescription} onChange={event => setEvidenceDescription(event.target.value)} placeholder="Describe what this evidence demonstrates…" />
+                  </label>
+                  <button className="module-create" disabled={uploadEvidence.isPending || !evidenceFile}><Upload size={14} /> {uploadEvidence.isPending ? "Uploading…" : "Upload evidence"}</button>
+                </form>
+                <p className="hr-policy-note">Evidence files are limited to PDF, PNG and JPEG, validated by file signature, limited to 25 MB and accessible only to authorized investigation users in the same tenant and branch.</p>
+                {uploadEvidence.isError && <div className="customer-action-error">Evidence upload failed. Check file type, size and investigation access.</div>}
+                {downloadEvidence.isError && <div className="customer-action-error">Evidence download failed. Check investigation access and file availability.</div>}
                 {notice && <div className="customer-action-success">{notice}</div>}
                 {addEntry.isError || transition.isError ? <div className="customer-action-error">The server rejected the investigation update. Check access and the current state, then retry.</div> : null}
               </aside>
