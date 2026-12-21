@@ -1,6 +1,6 @@
 # AurqythGuard web integration contract
 
-The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/v1`). This document reflects routes implemented by the backend at the integration branch head. The backend remains authoritative for authentication, tenant isolation and permissions.
+The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/v1`). This document records the frontend-facing contract against the backend route reference on `main`; verify the deployed backend commit before release. The backend remains authoritative for authentication, tenant isolation and permissions.
 
 ## Authentication and session lifecycle
 
@@ -83,9 +83,22 @@ MFA is a single login request with optional `mfaCode`; the backend does not use 
 
 Collections return arrays or `{ items: [...] }`. The dashboard intentionally scopes non-employee-read users to their own employee record; users with `employee.read` see tenant-level aggregates. Live employee locations require `employee.read`; the heatmap returns rounded, aggregated coordinates only.
 
+## Public company onboarding APIs
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/onboarding/plans` | Public, rate limited | Return active subscription plans and safe public pricing/limits only |
+| POST | `/onboarding/companies` | Public, rate limited; `Idempotency-Key` required | Submit a company onboarding application; no password or Entra object ID is accepted |
+| POST | `/onboarding/applications/{applicationId}/verify-owner` | Authenticated Microsoft Entra API access token with `access_as_user` scope; rate limited | Bind the application to the verified Entra `tid` + `oid`; token email must match the submitted owner email |
+| GET | `/platform/onboarding/applications` | Allowlisted platform administrator | List and filter pending/reviewed applications |
+| POST | `/platform/onboarding/applications/{applicationId}/approve` | Allowlisted platform administrator | Atomically provision tenant, initial branch, Entra-linked owner, permissions and subscription |
+| POST | `/platform/onboarding/applications/{applicationId}/reject` | Allowlisted platform administrator | Reject a pending application with a reason |
+
+The public application flow does not create a tenant or local-password account. Owner verification must complete before approval. Platform access requires both a valid Entra API token and the server-side `PlatformAdmin:EntraObjectIds` allowlist; ordinary Entra sign-in is not sufficient. Approval is transactional and repeated/concurrent approval attempts must not provision duplicate tenants or subscriptions. See the backend `docs/API_ENDPOINTS.md` and `docs/SECURITY.md` for authoritative route and security details.
+
 ## Current backend gaps (not callable by this web client)
 
-The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM campaigns; investigation/fraud case management; platform super-admin billing and tenant catalogue; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
+The following UI concepts do not yet have corresponding backend APIs and must not be treated as operational: employee/HR support tickets; payroll salary structures, tax configuration and PDF payslip generation; document signing and company letterhead workflows; customer verification portal; route/territory management; CRM campaigns; investigation/fraud case management; notification inbox and provider delivery status; identity session history; configurable geofence alert thresholds.
 
 The UI now avoids issuing requests to absent endpoints and labels unavailable workflows instead of fabricating results. Apply additive migrations `002_work_mode_policies.sql` and `003_crm_leads_followups.sql` to existing databases before enabling their APIs. The notification preview is intentionally empty until a user-scoped notification feed is implemented.
 
