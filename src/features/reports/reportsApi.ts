@@ -80,6 +80,16 @@ type PerformanceResponse = {
     overdue: number;
     completionRate: number;
   };
+  employees: Array<{
+    employeeId: string;
+    employeeCode: string;
+    employeeName: string;
+    assigned: number;
+    completed: number;
+    inProgress: number;
+    overdue: number;
+    completionRate: number;
+  }>;
   daily: Array<{ date: string; completed: number }>;
 };
 
