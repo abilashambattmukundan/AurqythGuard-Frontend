@@ -42,7 +42,8 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
     monthlyBasic: "", paidDays: "26", payableDays: "26", currency: "INR", reference: "",
   });
   const [periodFilter, setPeriodFilter] = useState(String(new Date().getFullYear()));
-  const [taxDraft, setTaxDraft] = useState({ employeeId: "", name: "Statutory deductions", code: "STATUTORY_DEDUCTION", componentName: "Statutory deduction", amount: "", effectiveFrom: new Date().toISOString().slice(0, 10) });\n  const [structureDraft, setStructureDraft] = useState({
+  const [taxDraft, setTaxDraft] = useState({ employeeId: "", name: "Statutory deductions", code: "STATUTORY_DEDUCTION", componentName: "Statutory deduction", amount: "", effectiveFrom: new Date().toISOString().slice(0, 10) });
+  const [structureDraft, setStructureDraft] = useState({
     employeeId: "", name: "Standard salary structure", monthlyBasic: "",
     currency: "INR", effectiveFrom: new Date().toISOString().slice(0, 10),
   });
