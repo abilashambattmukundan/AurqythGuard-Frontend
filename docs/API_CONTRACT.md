@@ -1,6 +1,6 @@
 # AurqythGuard web integration contract
 
-The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/v1`). This document reflects routes implemented by the backend at the integration branch head. The backend remains authoritative for authentication, tenant isolation and permissions.
+The web client calls the ASP.NET Core API at `VITE_API_BASE_URL` (default `/api/v1`). This document reflects the current frontend/backend mainline contract; verify the deployed backend commit before release. The backend remains authoritative for authentication, tenant isolation and permissions.
 
 ## Authentication and session lifecycle
 
@@ -83,6 +83,19 @@ MFA is a single login request with optional `mfaCode`; the backend does not use 
 
 Collections return arrays or `{ items: [...] }`. The dashboard intentionally scopes non-employee-read users to their own employee record; users with `employee.read` see tenant-level aggregates. Live employee locations require `employee.read`; the heatmap returns rounded, aggregated coordinates only.
 
+## Public company onboarding APIs
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/onboarding/plans` | Public, rate limited | Return active subscription plans and safe public pricing/limits only |
+| POST | `/onboarding/companies` | Public, rate limited; `Idempotency-Key` required | Submit a company onboarding application; no password or Entra object ID is accepted |
+| POST | `/onboarding/applications/{applicationId}/verify-owner` | Authenticated Microsoft Entra API access token with `access_as_user` scope; rate limited | Bind the application to the verified Entra `tid` + `oid`; token email must match the submitted owner email |
+| GET | `/platform/onboarding/applications` | Allowlisted platform administrator | List and filter pending/reviewed applications |
+| POST | `/platform/onboarding/applications/{applicationId}/approve` | Allowlisted platform administrator | Atomically provision tenant, initial branch, Entra-linked owner, permissions and subscription |
+| POST | `/platform/onboarding/applications/{applicationId}/reject` | Allowlisted platform administrator | Reject a pending application with a reason |
+
+The public application flow does not create a tenant or local-password account. Owner verification must complete before approval. Platform access requires both a valid Entra API token and the server-side `PlatformAdmin:EntraObjectIds` allowlist; ordinary Entra sign-in is not sufficient. Approval is transactional and repeated/concurrent approval attempts must not provision duplicate tenants or subscriptions. See the backend `docs/API_ENDPOINTS.md` and `docs/SECURITY.md` for authoritative route and security details.
+
 ## Additional implemented workflows
 
 ### Customer portal and visit verification
@@ -118,16 +131,16 @@ Collections return arrays or `{ items: [...] }`. The dashboard intentionally sco
 
 ## Current backend gaps
 
-The following capabilities still need backend implementation before the related UI can be considered operational:
+The following capabilities still need backend implementation or configured-environment acceptance before the related UI can be considered fully operational:
 
-- Payroll salary structures, reusable pay components, tax configuration and generated PDF payslips. Current payroll calculation and publication APIs exist, but they do not provide a full salary/tax administration workflow.
-- Document signing, company letterhead generation and legally controlled signature evidence. Employee document upload/download and document-template assignment/acknowledgement are implemented.
-- Full fraud case management: risk signal ingestion/scoring, employee explanation requests, customer confirmation, immutable evidence upload/storage, findings/disciplinary decision workflow and appeals. The currently implemented investigation API is ticket-linked support investigation only.
-- Identity session history and device/session revocation history beyond existing refresh-token rotation and device registration controls.
+- Document signing, qualified electronic signatures, company letterhead generation and legally controlled signature evidence. Employee file upload/download, templates, assignments, acknowledgements and retention workflows are implemented; acknowledgement is not a qualified e-signature.
+- Full fraud case management: risk-signal ingestion/scoring, employee explanation requests, customer confirmation, immutable evidence lifecycle, findings/disciplinary decisions and appeals. The implemented investigation API is ticket-linked support investigation and evidence management, not a complete fraud adjudication platform.
+- Identity session history and a full user-visible session/device revocation history beyond existing refresh-token rotation and device registration controls.
 - Configurable geofence alert thresholds and alert lifecycle APIs. Geofence creation and GPS attendance checks are implemented.
 - Platform security-event telemetry, announcements and compliance evidence management.
-- Advanced analytics and XLSX exports beyond the existing overview/attendance/CRM/visit reports and CSV exports.
-- External push/email/SMS provider integration and delivery receipts in a configured staging/production environment.
+- Advanced analytics and XLSX exports beyond existing overview/attendance/CRM/visit reports and CSV exports.
+- External push/email/SMS provider delivery in a configured environment. Notification preferences, inbox acknowledgements and delivery suppression are implemented, but real provider credentials/adapters remain operator configuration and acceptance gates.
+- Real Microsoft Entra owner-verification and allowlisted platform-admin acceptance testing in the target environment. CI uses controlled test identity fixtures and does not prove production tenant configuration.
 
 The UI must not issue requests to absent endpoints or present local/demo values as production data. A feature is considered integrated only when its frontend contract, backend route, authorization, persistence, migration, tests and error handling are all verified.
 
