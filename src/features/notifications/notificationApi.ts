@@ -46,7 +46,7 @@ export async function markNotificationRead(notificationId: string): Promise<void
 }
 
 export async function acknowledgeNotification(notificationId: string): Promise<void> {
-  await api.patch(`/notifications/inbox/${encodeURIComponent(notificationId)}/read`);
+  await api.post(`/notifications/inbox/${encodeURIComponent(notificationId)}/acknowledgement`);
 }
 
 export async function getNotificationPreferences(): Promise<NotificationPreferences> {
