@@ -279,7 +279,7 @@ export default function DocumentsPayrollPage({ initialTab = "documents" }: { ini
       {deactivateTemplateMutation.isError && <p className="module-form-error">Template could not be deactivated. Refresh and verify documents.manage permission.</p>}
       <div className="hr-request-list">{(templatesQuery.data ?? []).map((row, index) => <article className="hr-request-row" key={String(row.id ?? index)}>
         <div className="hr-request-main"><strong>{value(row, "title")} · v{value(row, "version", "versionNumber")}</strong><span>{value(row, "code")} · Retention {value(row, "retentionDays")} days</span><small>{row.requiresSignature ? "Employee acknowledgement required" : "Informational document"} · {row.isActive ? "Active" : "Inactive"}</small></div>
-        {row.isActive && <button type="button" className="module-refresh" disabled={deactivateTemplateMutation.isPending} onClick={() => deactivateTemplateMutation.mutate(String(row.id))}>Deactivate version</button>}
+        {row.isActive === true && <button type="button" className="module-refresh" disabled={deactivateTemplateMutation.isPending} onClick={() => deactivateTemplateMutation.mutate(String(row.id))}>Deactivate version</button>}
       </article>)}</div>
       <h3 className="hr-list-title">Assign a document</h3>
       <div className="hr-form-grid">
