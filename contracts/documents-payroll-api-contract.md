@@ -121,6 +121,7 @@ The following backend routes are implemented in `DocumentManagementEndpoints` an
 |---|---|---|
 | GET | `/document-templates` | List tenant templates and versions |
 | POST | `/document-templates` | Create an immutable template version |
+| POST | `/document-templates/{templateId}/deactivate` | Retire a version without changing existing assignment snapshots |
 | POST | `/employees/{employeeId}/document-assignments` | Assign an active template to an employee |
 | GET | `/document-assignments?page=&pageSize=&state=` | List branch-scoped assignments |
 | GET | `/document-assignments/me` | List the authenticated employee's own assignments |
@@ -137,3 +138,6 @@ Acknowledgement request: `signatoryName`, `acknowledgementText`. The backend bin
 **Signature limitation:** this is an auditable acknowledgement record, not a qualified electronic signature, identity-proofed signing flow or external e-signature provider integration. The UI does not represent it as one.
 
 **Retention:** archive is blocked until `retentionUntil`; the HR retention action invokes the server-side batch processor. Tenant and branch access are enforced by the API. Employee self-service reads and acknowledges only the authenticated employee's assignments.
+
+
+Template governance note: the server requires sequential version numbers per tenant/template code, atomically retires the previous active version when a new version is created, and enforces a single active version in PostgreSQL. Existing assignments continue to use their immutable content snapshots.
