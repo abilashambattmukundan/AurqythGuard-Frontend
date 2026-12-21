@@ -37,7 +37,7 @@ export async function getNotifications(take = 10): Promise<NotificationItem[]> {
   return itemsOf<Record<string, unknown>>(response.data).map(item => ({
     id: String(item.id ?? ""), title: String(item.title ?? ""), message: String(item.body ?? ""),
     createdAt: String(item.createdAt ?? ""), severity: "info" as const,
-    read: Boolean(item.isRead ?? item.readAt ?? item.read), category: typeof item.category === "string" ? item.category : undefined,
+    read: Boolean(item.isRead ?? item.readAt ?? item.read), acknowledged: Boolean(item.acknowledgedAt ?? item.acknowledged), category: typeof item.category === "string" ? item.category : undefined,
   }));
 }
 
