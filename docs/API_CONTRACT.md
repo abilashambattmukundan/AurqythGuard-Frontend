@@ -129,6 +129,14 @@ The public application flow does not create a tenant or local-password account. 
 - Platform tenant catalogue, subscription plans, usage, onboarding review and platform billing invoice ledger have backend routes. Platform support is read-only.
 - Platform security-event telemetry, announcements and compliance evidence remain unavailable.
 
+### Geofence alert policy and review
+- `PATCH /branches/{branchId}/geofence/alert-policy` configures a branch geofence alert policy (`enabled`, `minimumOutsideMeters`, `cooldownMinutes`). Policies are disabled by default.
+- `GET /geofences/alerts` returns the authorized branch-scoped alert queue.
+- `POST /geofences/alerts/{alertId}/acknowledge` records an authorized acknowledgement.
+- `POST /geofences/alerts/{alertId}/resolve` requires a resolution note and records the resolving actor.
+- Alerts are generated for sufficiently distant GPS breaches in online attendance and offline sync. The server stores no raw GPS coordinates in alert records and deduplicates repeated events by employee/branch cooldown window.
+- These alerts are operational review signals only; they do not automatically discipline employees or change attendance decisions.
+
 ### Reports
 - Available reports: `GET /reports/overview`, `/reports/attendance`, `/reports/crm` and `/reports/visits`.
 - CSV exports are available for attendance, employees, CRM leads, visits and expenses.
