@@ -5,7 +5,11 @@ import { api } from "../../lib/api";
 import InvestigationLifecyclePanel from "./InvestigationLifecyclePanel";
 
 type Row = Record<string, unknown>;
-type InvestigationDetail = { investigation?: Row; entries?: Row[] };
+type InvestigationDetail = {
+  investigation?: Row;
+  entries?: Row[];
+  outstandingWork?: { employeeExplanations: number; customerConfirmations: number; appeals: number; total: number };
+};
 
 function rowsOf(data: unknown): Row[] {
   if (Array.isArray(data)) return data as Row[];
@@ -29,12 +33,7 @@ function dateLabel(value: string): string {
   return value && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "—";
 }
 function nextAction(status: string): string | null {
-  switch (status.toLowerCase()) {
-    case "open": return "start";
-    case "inprogress": return "close";
-    case "closed": return "reopen";
-    default: return null;
-  }
+  return status.toLowerCase() === "open" ? "start" : null;
 }
 
 export default function InvestigationCentrePage() {
@@ -46,6 +45,9 @@ export default function InvestigationCentrePage() {
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceDescription, setEvidenceDescription] = useState("");
   const [notice, setNotice] = useState("");
+  const [closureDisposition, setClosureDisposition] = useState("Resolved");
+  const [closureRationale, setClosureRationale] = useState("");
+  const [reopenRationale, setReopenRationale] = useState("");
   const client = useQueryClient();
 
   const queue = useQuery({
@@ -113,11 +115,35 @@ export default function InvestigationCentrePage() {
   });
   const transition = useMutation({
     mutationFn: async (action: string) => {
-      if (!selected) throw new Error("Select an investigation.");
+      if (!selected || action !== "start") throw new Error("Only the start action is available through this transition.");
       return api.patch(`/support/investigations/${encodeURIComponent(selected)}/state`, { action });
     },
     onSuccess: async () => {
-      setNotice("Investigation status updated by the server.");
+      setNotice("Investigation started.");
+      await refresh();
+    },
+  });
+  const closeCase = useMutation({
+    mutationFn: async () => {
+      if (!selected || !closureDisposition.trim() || !closureRationale.trim()) throw new Error("Closure disposition and rationale are required.");
+      return api.patch(`/support/investigations/${encodeURIComponent(selected)}/close`, {
+        disposition: closureDisposition.trim(), rationale: closureRationale.trim(),
+      });
+    },
+    onSuccess: async () => {
+      setClosureRationale("");
+      setNotice("Investigation closed with a recorded disposition and rationale.");
+      await refresh();
+    },
+  });
+  const reopenCase = useMutation({
+    mutationFn: async () => {
+      if (!selected || !reopenRationale.trim()) throw new Error("A reopening rationale is required.");
+      return api.patch(`/support/investigations/${encodeURIComponent(selected)}/reopen`, { rationale: reopenRationale.trim() });
+    },
+    onSuccess: async () => {
+      setReopenRationale("");
+      setNotice("Investigation reopened with a recorded rationale.");
       await refresh();
     },
   });
@@ -176,9 +202,34 @@ export default function InvestigationCentrePage() {
               </div>
               <aside className="investigation-panel">
                 <h2>Investigation actions</h2>
-                {action && <button className="module-create" disabled={transition.isPending} onClick={() => transition.mutate(action)}>
-                  {action === "start" ? "Start investigation" : action === "close" ? "Close investigation" : "Reopen investigation"}
-                </button>}
+                {action === "start" && <button className="module-create" disabled={transition.isPending} onClick={() => transition.mutate("start")}>Start investigation</button>}
+                {status.toLowerCase() !== "closed" && <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); closeCase.mutate(); }}>
+                  <label>Closure disposition
+                    <select value={closureDisposition} onChange={event => setClosureDisposition(event.target.value)}>
+                      <option value="Resolved">Resolved</option><option value="Unsubstantiated">Unsubstantiated</option><option value="Policy action required">Policy action required</option><option value="Referred">Referred</option><option value="Other">Other</option>
+                    </select>
+                  </label>
+                  <label>Mandatory closure rationale
+                    <textarea required maxLength={2000} value={closureRationale} onChange={event => setClosureRationale(event.target.value)} placeholder="Explain the evidence reviewed and why this disposition is appropriate…" />
+                  </label>
+                  <p className="hr-policy-note">Closure is blocked until pending employee explanations, customer confirmations and appeals are resolved or cancelled.</p>
+                  <button className="module-create" disabled={closeCase.isPending || !closureRationale.trim() || (detail.data?.outstandingWork?.total ?? 0) > 0}>Close investigation</button>
+                </form>}
+                {status.toLowerCase() === "closed" && <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); reopenCase.mutate(); }}>
+                  <label>Mandatory reopening rationale
+                    <textarea required maxLength={2000} value={reopenRationale} onChange={event => setReopenRationale(event.target.value)} placeholder="Explain the new evidence, correction or review need…" />
+                  </label>
+                  <button className="module-create" disabled={reopenCase.isPending || !reopenRationale.trim()}>Reopen investigation</button>
+                </form>}
+                <div className="investigation-subject">
+                  <strong>Outstanding work · {detail.data?.outstandingWork?.total ?? 0} open items</strong>
+                  <span>Employee explanations: {detail.data?.outstandingWork?.employeeExplanations ?? 0}</span>
+                  <span>Customer confirmations: {detail.data?.outstandingWork?.customerConfirmations ?? 0}</span>
+                  <span>Submitted appeals: {detail.data?.outstandingWork?.appeals ?? 0}</span>
+                  <span>Disposition: {value(investigation, "closureDisposition")}</span>
+                  <span>Closure rationale: {value(investigation, "closureRationale")}</span>
+                  <span>Reopening rationale: {value(investigation, "reopenRationale")}</span>
+                </div>
                 <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); addEntry.mutate(); }}>
                   <label>Entry type
                     <select value={entryType} onChange={event => setEntryType(event.target.value as "Note" | "Finding")}>
@@ -204,7 +255,7 @@ export default function InvestigationCentrePage() {
                 {uploadEvidence.isError && <div className="customer-action-error">Evidence upload failed. Check file type, size and investigation access.</div>}
                 {downloadEvidence.isError && <div className="customer-action-error">Evidence download failed. Check investigation access and file availability.</div>}
                 {notice && <div className="customer-action-success">{notice}</div>}
-                {addEntry.isError || transition.isError ? <div className="customer-action-error">The server rejected the investigation update. Check access and the current state, then retry.</div> : null}
+                {addEntry.isError || transition.isError || closeCase.isError || reopenCase.isError ? <div className="customer-action-error">The server rejected the investigation update: {String((closeCase.error as Error | null)?.message ?? (reopenCase.error as Error | null)?.message ?? "Check permissions, outstanding work and the current state, then retry.")}</div> : null}
               </aside>
             </div>
             <InvestigationLifecyclePanel investigationId={selected} />

@@ -29,6 +29,7 @@ export default function InvestigationLifecyclePanel({ investigationId }: { inves
   const [customerRequest, setCustomerRequest] = useState({ personId: "", question: "", dueAt: "" });
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [appealNotes, setAppealNotes] = useState<Record<string, string>>({});
+  const [cancellationNotes, setCancellationNotes] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
 
   const riskQuery = useQuery({ queryKey: ["investigation-risk-signals", investigationId], queryFn: async () => rowsOf((await api.get(`/support/investigations/${encodeURIComponent(investigationId)}/risk-signals`)).data) });
@@ -40,6 +41,7 @@ export default function InvestigationLifecyclePanel({ investigationId }: { inves
     client.invalidateQueries({ queryKey: ["investigation-explanations", investigationId] }),
     client.invalidateQueries({ queryKey: ["investigation-confirmations", investigationId] }),
     client.invalidateQueries({ queryKey: ["investigation-appeals", investigationId] }),
+    client.invalidateQueries({ queryKey: ["investigation-case", investigationId] }),
   ]);
 
   const createSignal = useMutation({ mutationFn: async () => {
@@ -64,8 +66,18 @@ export default function InvestigationLifecyclePanel({ investigationId }: { inves
     if (!note) throw new Error("A review note is required.");
     return api.post(`/support/investigation-appeals/${encodeURIComponent(id)}/review`, { decision, note });
   }, onSuccess: refresh });
+  const cancelRequest = useMutation({ mutationFn: async ({ id, kind }: { id: string; kind: "employee" | "customer" }) => {
+    const reason = (cancellationNotes[id] ?? "").trim();
+    if (!reason) throw new Error("A cancellation reason is required.");
+    const path = kind === "employee" ? "investigation-explanations" : "investigation-confirmations";
+    return api.post(`/support/${path}/${encodeURIComponent(id)}/cancel`, { reason });
+  }, onSuccess: async (_data, vars) => {
+    setCancellationNotes(v => ({ ...v, [vars.id]: "" }));
+    setNotice("Request cancelled with an audit reason.");
+    await refresh();
+  }});
 
-  const errors = [createSignal.error, reviewSignal.error, createExplanation.error, createConfirmation.error, reviewAppeal.error].filter(Boolean);
+  const errors = [createSignal.error, reviewSignal.error, createExplanation.error, createConfirmation.error, reviewAppeal.error, cancelRequest.error].filter(Boolean);
   return <section className="investigation-panel investigation-lifecycle-panel">
     <div className="module-heading"><div><div className="module-kicker"><ShieldCheck size={13}/> CASE GOVERNANCE</div><h2>Risk, responses & appeals</h2><p>Human-reviewed case signals, employee explanations, customer confirmations and appeal decisions.</p></div><button className="module-refresh" type="button" onClick={() => { void refresh(); }}>Refresh</button></div>
     <div className="investigation-lifecycle-grid">
@@ -78,7 +90,7 @@ export default function InvestigationLifecyclePanel({ investigationId }: { inves
           <label>Source<input maxLength={120} value={signal.source} onChange={e => setSignal(v => ({ ...v, source: e.target.value }))}/></label>
           <button className="module-create" disabled={createSignal.isPending}>Record signal</button>
         </form>
-        {riskQuery.isLoading ? <p className="platform-loading">Loading risk signals…</p> : riskQuery.isError ? <p className="customer-action-error">Risk signals could not be loaded.</p> : (riskQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"severity")} · {val(row,"category")}</strong><span>{val(row,"description")}</span><small>{val(row,"source")} · {val(row,"status")}</small>{val(row,"status")==="Open" && <><textarea aria-label="Risk signal review note" placeholder="Review note" value={reviewNotes[val(row,"id")] ?? ""} onChange={e => setReviewNotes(v => ({ ...v, [val(row,"id")]: e.target.value }))}/><div className="module-toolbar"><button className="module-refresh" type="button" onClick={() => reviewSignal.mutate({id:val(row,"id"),action:"acknowledge"})}>Acknowledge</button><button className="module-refresh" type="button" onClick={() => reviewSignal.mutate({id:val(row,"id"),action:"dismiss"})}>Dismiss</button><button className="module-create" type="button" onClick={() => reviewSignal.mutate({id:val(row,"id"),action:"resolve"})}>Resolve</button></div></>}</article>)}
+        {riskQuery.isLoading ? <p className="platform-loading">Loading risk signals…</p> : riskQuery.isError ? <p className="customer-action-error">Risk signals could not be loaded. Check investigation permissions.</p> : (riskQuery.data ?? []).length === 0 ? <p className="platform-loading">No risk signals have been recorded.</p> : (riskQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"severity")} · {val(row,"category")}</strong><span>{val(row,"description")}</span><small>{val(row,"source")} · {val(row,"status")}</small>{val(row,"status")==="Open" && <><textarea aria-label="Risk signal review note" placeholder="Review note" value={reviewNotes[val(row,"id")] ?? ""} onChange={e => setReviewNotes(v => ({ ...v, [val(row,"id")]: e.target.value }))}/><div className="module-toolbar"><button className="module-refresh" type="button" onClick={() => reviewSignal.mutate({id:val(row,"id"),action:"acknowledge"})}>Acknowledge</button><button className="module-refresh" type="button" onClick={() => reviewSignal.mutate({id:val(row,"id"),action:"dismiss"})}>Dismiss</button><button className="module-create" type="button" onClick={() => reviewSignal.mutate({id:val(row,"id"),action:"resolve"})}>Resolve</button></div></>}</article>)}
       </div>
       <div>
         <h3><MessageSquare size={14}/> Employee explanation</h3>
@@ -88,7 +100,7 @@ export default function InvestigationLifecyclePanel({ investigationId }: { inves
           <label>Due by<input required type="datetime-local" value={employeeRequest.dueAt} onChange={e => setEmployeeRequest(v => ({ ...v, dueAt: e.target.value }))}/></label>
           <button className="module-create" disabled={createExplanation.isPending}>Request explanation</button>
         </form>
-        {(explanationsQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"status")} · Employee {val(row,"employeeId")}</strong><span>{val(row,"question")}</span><small>Due {new Date(val(row,"dueAt")).toLocaleString()}</small>{val(row,"response")!=="—" && <p>{val(row,"response")}</p>}</article>)}
+        {explanationsQuery.isLoading ? <p className="platform-loading">Loading employee response history…</p> : explanationsQuery.isError ? <p className="customer-action-error">Employee request history is unavailable. Check investigation permissions.</p> : (explanationsQuery.data ?? []).length === 0 ? <p className="platform-loading">No employee explanation requests yet.</p> : (explanationsQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"status")} · Employee {val(row,"employeeId")}</strong><span>{val(row,"question")}</span><small>Requested {new Date(val(row,"createdAt")).toLocaleString()} · Due {new Date(val(row,"dueAt")).toLocaleString()}</small>{val(row,"response")!=="—" && <p><b>Employee response:</b> {val(row,"response")}</p>}{val(row,"cancelledAt")!=="—" && <small>Cancelled {new Date(val(row,"cancelledAt")).toLocaleString()} · {val(row,"cancellationReason")}</small>}{val(row,"status")==="Pending" && <><label>Cancellation reason<textarea required maxLength={1000} value={cancellationNotes[val(row,"id")]??""} onChange={e=>setCancellationNotes(v=>({...v,[val(row,"id")]:e.target.value}))}/></label><button type="button" className="module-refresh" disabled={cancelRequest.isPending||!(cancellationNotes[val(row,"id")]??"").trim()} onClick={()=>cancelRequest.mutate({id:val(row,"id"),kind:"employee"})}>Cancel request</button></>}</article>)}
         <h3><FileWarning size={14}/> Customer confirmation</h3>
         <form className="investigation-note-form" onSubmit={e => { e.preventDefault(); createConfirmation.mutate(); }}>
           <label>Customer ID<input required value={customerRequest.personId} onChange={e => setCustomerRequest(v => ({ ...v, personId: e.target.value }))}/></label>
@@ -96,11 +108,11 @@ export default function InvestigationLifecyclePanel({ investigationId }: { inves
           <label>Due by<input required type="datetime-local" value={customerRequest.dueAt} onChange={e => setCustomerRequest(v => ({ ...v, dueAt: e.target.value }))}/></label>
           <button className="module-create" disabled={createConfirmation.isPending}>Request confirmation</button>
         </form>
-        {(confirmationsQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"status")} · Customer {val(row,"customerId")}</strong><span>{val(row,"question")}</span><small>{val(row,"confirmed")==="—"?"Awaiting response":val(row,"confirmed")==="true"?"Confirmed":"Not confirmed"}</small>{val(row,"response")!=="—" && <p>{val(row,"response")}</p>}</article>)}
+        {confirmationsQuery.isLoading ? <p className="platform-loading">Loading customer response history…</p> : confirmationsQuery.isError ? <p className="customer-action-error">Customer confirmation history is unavailable. Check investigation permissions.</p> : (confirmationsQuery.data ?? []).length === 0 ? <p className="platform-loading">No customer confirmation requests yet.</p> : (confirmationsQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"status")} · Customer {val(row,"customerId")}</strong><span>{val(row,"question")}</span><small>Requested {new Date(val(row,"createdAt")).toLocaleString()} · Due {new Date(val(row,"dueAt")).toLocaleString()} · {val(row,"status")==="Pending"?"Awaiting response":val(row,"status")==="Cancelled"?"Cancelled":val(row,"status")==="Expired"?"Expired":val(row,"confirmed")==="true"?"Confirmed":"Not confirmed"}</small>{val(row,"response")!=="—" && <p><b>Customer response:</b> {val(row,"response")}</p>}{val(row,"cancelledAt")!=="—" && <small>Cancelled {new Date(val(row,"cancelledAt")).toLocaleString()} · {val(row,"cancellationReason")}</small>}{val(row,"status")==="Pending" && <><label>Cancellation reason<textarea required maxLength={1000} value={cancellationNotes[val(row,"id")]??""} onChange={e=>setCancellationNotes(v=>({...v,[val(row,"id")]:e.target.value}))}/></label><button type="button" className="module-refresh" disabled={cancelRequest.isPending||!(cancellationNotes[val(row,"id")]??"").trim()} onClick={()=>cancelRequest.mutate({id:val(row,"id"),kind:"customer"})}>Cancel request</button></>}</article>)}
       </div>
       <div>
         <h3><CheckCircle2 size={14}/> Employee appeals</h3>
-        {appealsQuery.isLoading ? <p className="platform-loading">Loading appeals…</p> : appealsQuery.isError ? <p className="customer-action-error">Appeals could not be loaded.</p> : (appealsQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"status")} · Employee {val(row,"employeeId")}</strong><span>{val(row,"grounds")}</span>{val(row,"status")==="Submitted" && <><textarea aria-label="Appeal review note" placeholder="Decision rationale" value={appealNotes[val(row,"id")] ?? ""} onChange={e => setAppealNotes(v => ({ ...v, [val(row,"id")]: e.target.value }))}/><div className="module-toolbar"><button className="module-create" type="button" onClick={() => reviewAppeal.mutate({id:val(row,"id"),decision:"accept"})}>Accept</button><button className="module-refresh" type="button" onClick={() => reviewAppeal.mutate({id:val(row,"id"),decision:"reject"})}>Reject</button></div></>}</article>)}
+        {appealsQuery.isLoading ? <p className="platform-loading">Loading appeals…</p> : appealsQuery.isError ? <p className="customer-action-error">Appeals could not be loaded. Check investigation permissions.</p> : (appealsQuery.data ?? []).length === 0 ? <p className="platform-loading">No employee appeals have been submitted.</p> : (appealsQuery.data ?? []).map(row => <article className="investigation-evidence" key={val(row,"id")}><strong>{val(row,"status")} · Employee {val(row,"employeeId")}</strong><span>{val(row,"grounds")}</span>{val(row,"status")==="Submitted" && <><textarea aria-label="Appeal review note" placeholder="Decision rationale" value={appealNotes[val(row,"id")] ?? ""} onChange={e => setAppealNotes(v => ({ ...v, [val(row,"id")]: e.target.value }))}/><div className="module-toolbar"><button className="module-create" type="button" onClick={() => reviewAppeal.mutate({id:val(row,"id"),decision:"accept"})}>Accept</button><button className="module-refresh" type="button" onClick={() => reviewAppeal.mutate({id:val(row,"id"),decision:"reject"})}>Reject</button></div></>}</article>)}
       </div>
     </div>
     {notice && <p className="customer-action-success">{notice}</p>}
