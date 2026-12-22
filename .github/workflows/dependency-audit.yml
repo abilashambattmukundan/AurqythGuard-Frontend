@@ -2,6 +2,12 @@ name: Frontend dependency audit
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-audit.yml
   pull_request:
     branches: [main]
     paths:
@@ -26,12 +32,20 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Run npm security audit
+      - name: Generate machine-readable audit report
+        if: always()
         shell: bash
+        run: npm audit --json > npm-audit.json || true
+      - name: Block high and critical dependency vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Print audit summary
+        if: always()
         run: |
-          npm audit --json > npm-audit.json || true
-          npm audit || true
-          node -e 'const a=require("./npm-audit.json"); const v=a.metadata?.vulnerabilities ?? {}; console.log("\nAUDIT SUMMARY"); for (const k of ["info","low","moderate","high","critical","total"]) console.log(`${k}: ${v[k] ?? 0}`); console.log("\nAffected packages:"); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(`${name}: severity=${item.severity}; direct=${item.isDirect}; range=${item.range}; fixAvailable=${JSON.stringify(item.fixAvailable)}`);'
+          if [ -f npm-audit.json ]; then
+            node -e 'const a=require("./npm-audit.json"); const v=a.metadata?.vulnerabilities ?? {}; console.log("AUDIT SUMMARY"); for (const k of ["info","low","moderate","high","critical","total"]) console.log(k+": "+(v[k] ?? 0)); for (const [name,item] of Object.entries(a.vulnerabilities ?? {})) console.log(name+": severity="+item.severity+"; direct="+item.isDirect+"; range="+item.range+"; fixAvailable="+JSON.stringify(item.fixAvailable));'
+          else
+            echo "npm audit report was not generated."
+          fi
       - name: Upload full audit report
         if: always()
         uses: actions/upload-artifact@v4
