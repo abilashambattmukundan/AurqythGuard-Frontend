@@ -1,9 +1,9 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, BarChart3, CalendarDays, Download, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, CalendarDays, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { downloadReportExport, getPerformanceAnalytics, getReportsAnalytics, getTerritoryAnalytics, type ReportExport } from "./reportsApi";
+import { downloadReportExport, getPerformanceAnalytics, getReportsAnalytics, getTerritoryAnalytics, type ReportExport, type ReportExportFormat } from "./reportsApi";
 import { formatMetric, validateReportFilters, type ReportFilters } from "./reportPolicy";
 
 type ReportKind = "overview" | "performance" | "daily" | "advanced" | "territory";
@@ -30,7 +30,7 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
   const validation = useMemo(() => validateReportFilters(filters), [filters]);
   const analytics = useQuery({ queryKey: ["reports-analytics", reportKind, filters], queryFn: () => reportKind === "performance" ? getPerformanceAnalytics(filters) : reportKind === "territory" ? getTerritoryAnalytics(filters) : getReportsAnalytics(filters), enabled: !validation, retry: false });
   const exportMutation = useMutation({
-    mutationFn: (dataset: ReportExport) => downloadReportExport(filters, dataset),
+    mutationFn: ({ dataset, format }: { dataset: ReportExport; format: ReportExportFormat }) => downloadReportExport(filters, dataset, format),
     onError: () => setExportError("The export could not be generated. Check export permissions and try again."),
     onSuccess: () => setExportError(""),
   });
@@ -48,11 +48,12 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
       <div><div className="module-kicker"><BarChart3 size={13}/> WORKFORCE INTELLIGENCE</div><h1>{title.title}<span>.</span></h1><p>{title.description}</p></div>
       <div className="module-heading-actions">
         <button className="module-refresh" onClick={() => void analytics.refetch()} disabled={analytics.isFetching}><RefreshCw size={14}/> Refresh</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("attendance")} disabled={exportMutation.isPending || Boolean(validation)}><Download size={14}/> Attendance CSV</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("employees")} disabled={exportMutation.isPending || Boolean(validation)}>Employees CSV</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("crm-leads")} disabled={exportMutation.isPending || Boolean(validation)}>CRM CSV</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("visits")} disabled={exportMutation.isPending || Boolean(validation)}>Visits CSV</button>
-        <button className="module-refresh" onClick={() => exportMutation.mutate("expenses")} disabled={exportMutation.isPending || Boolean(validation)}>Expenses CSV</button>
+        {(["attendance", "employees", "crm-leads", "visits", "expenses"] as ReportExport[]).map(dataset => (
+          <span className="report-export-pair" key={dataset}>
+            <button className="module-refresh" onClick={() => exportMutation.mutate({ dataset, format: "csv" })} disabled={exportMutation.isPending || Boolean(validation)}>{dataset === "crm-leads" ? "CRM" : dataset[0].toUpperCase() + dataset.slice(1)} CSV</button>
+            <button className="module-refresh" onClick={() => exportMutation.mutate({ dataset, format: "xlsx" })} disabled={exportMutation.isPending || Boolean(validation)}>{dataset === "crm-leads" ? "CRM" : dataset[0].toUpperCase() + dataset.slice(1)} XLSX</button>
+          </span>
+        ))}
       </div>
     </div>
 
@@ -96,6 +97,6 @@ export default function ReportsAnalyticsPage({ reportKind = "overview" }: { repo
         </article>
       ))}
     </> : <div className="report-panel report-empty"><BarChart3 size={22}/><strong>No analytics available</strong><span>The reporting API did not return data for this period.</span></div>}
-    <p className="report-footnote"><ShieldCheck size={14}/> Reports use backend overview, attendance, CRM, visit, task-performance and territory endpoints. CSV exports are generated server-side with tenant and branch permission checks.</p>
+    <p className="report-footnote"><ShieldCheck size={14}/> Reports use backend overview, attendance, CRM, visit, task-performance and territory endpoints. CSV and XLSX exports are generated server-side with tenant and branch permission checks and export audit events.</p>
   </section>;
 }
